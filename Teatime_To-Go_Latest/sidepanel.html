@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Teatime</title>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div id="loading" style="display: none;">
+    <div id="auth-screen">
+      <div class="wave"></div>
+      <div class="wave"></div>
+      <div class="wave"></div>
+
+      <div id="auth-card">
+        <img id="auth-logo" src="icons/icon128.png" alt="Teatime Teachers" />
+        <div id="auth-tagline">Empower your browsing with</div>
+        <div id="auth-title">Teatime Teachers</div>
+
+        <ul id="auth-features">
+          <li>
+            <span class="auth-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="2"/>
+                <path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Create bespoke AI tools for YOUR needs</span>
+          </li>
+          <li>
+            <span class="auth-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="2"/>
+                <path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Bring your toolkit everywhere you go</span>
+          </li>
+          <li>
+            <span class="auth-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="2"/>
+                <path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Fill in pages, write responses, or evaluate page contents with your ready-to-go AI</span>
+          </li>
+          <li>
+            <span class="auth-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="2"/>
+                <path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Polish your writing, improve your workflows, and much more</span>
+          </li>
+          <li>
+            <span class="auth-feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C7.03 2 3 6.03 3 11c0 4.97 4.03 9 9 9s9-4.03 9-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M12 6v10M7 11h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Use page context to speed up your workflow</span>
+          </li>
+        </ul>
+
+        <div id="auth-loading-row">
+          <div id="auth-loading-spinner"></div>
+          <div id="auth-loading-text">Connecting to your Teatime Account</div>
+        </div>
+
+        <button id="auth-connect-link" type="button" style="display: none;">Sign up / Log in</button>
+
+        <div id="auth-modal-overlay" aria-hidden="true">
+          <div id="auth-modal" role="dialog" aria-modal="true" aria-live="polite">
+            <div id="auth-modal-spinner" aria-hidden="true"></div>
+            <div id="auth-modal-text">Please log in or sign up using the new tab</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <iframe
+    id="teatime-iframe"
+    style="display: none;"
+    sandbox="allow-scripts allow-forms allow-popups allow-modals allow-same-origin"
+    credentialless
+    referrerpolicy="no-referrer"
+    allow="clipboard-write; clipboard-read; microphone"
+  ></iframe>
+
+  <div id="iframe-loading-overlay" style="display: none;">
+    <div id="iframe-loading-overlay-content">
+      <div id="iframe-loading-spinner"></div>
+      <div id="iframe-loading-text">Loading My Tools...</div>
+    </div>
+  </div>
+
+
+  <div class="containerExpand">  
+    <button class="cta" id="show-iframe-btn">
+      <img src="art/application-white.png">
+      <span class="button-text">My Tools</span>
+    </button>
+  </div>
+  
+  
+  <div id="landingPage">
+
+
+    <div class="wave"></div>
+    <div class="wave"></div>
+    <div class="wave"></div>
+
+
+    <div class="landing-header">
+      <span>Quick Scribe</span>
+    </div>
+    <div class="form-container">
+      <div id="teatime-start-view" class="teatime-view">
+        <label for="teatime-textarea">Message:</label>
+        <textarea
+          id="teatime-textarea"
+          placeholder="Enter your message here..."
+        ></textarea>
+
+        <div class="checkboxField">
+            <div class="iconAndText">
+              <img class="icon" src="art/internet24.png">
+              <span>Include page contents</span>
+            </div>
+            <label class="switch">
+              <input id="include-page-contents" type="checkbox" checked="">
+              <span class="slider round"></span>
+            </label>
+        </div>
+
+        <div class="checkboxField" data-visible-when="include-page-contents:true">
+            <div class="iconAndText">
+              <img class="icon" src="art/internet24.png">
+              <span>Allow AI to Control Page</span>
+            </div>
+            <label class="switch">
+              <input id="allow-ai-control-page" type="checkbox">
+              <span class="slider round"></span>
+            </label>
+        </div>
+
+        <button id="teatime-submit" type="button">Submit</button>
+      </div>
+
+      <div id="teatime-result-view" class="teatime-view" style="display: none;">
+        <label for="output-section">Output:</label>
+        <div id="output-section">
+          <textarea disabled
+            id="output-textarea"
+            placeholder="Result will show here..."
+          ></textarea>
+        </div>
+
+        <div class="teatime-result-actions">
+          <button id="teatime-new-prompt" type="button">Enter new prompt</button>
+          <button id="teatime-edit-prompt" type="button">Edit prompt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controlpage-loading-overlay" style="display: none;">
+    <div id="controlpage-loading-modal">
+      <div id="controlpage-loading-spinner"></div>
+    </div>
+  </div>
+
+  <div id="status-modal-overlay" aria-hidden="true">
+    <div id="status-modal" role="alertdialog" aria-modal="true" aria-live="assertive">
+      <div id="status-modal-header">
+        <span id="status-modal-icon" aria-hidden="true"></span>
+        <span id="status-modal-title">Notice</span>
+      </div>
+      <div id="status-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="pin-modal-overlay" aria-hidden="true">
+    <div id="pin-modal" role="dialog" aria-modal="true" aria-live="polite">
+      <div id="pin-modal-title">Oops, no pin found</div>
+      <div id="pin-modal-body">
+        <span>No problem. Just click </span>
+        <a id="pin-modal-link" href="https://www.teatimeteachers.com/sync_pin" rel="noreferrer">here</a>
+        <span>.</span>
+      </div>
+      <div id="pin-modal-subtext">Waiting for your PIN to sync…</div>
+    </div>
+  </div>
+
+  <!-- Targeting section moved outside landingPage for independent positioning -->
+  <div class="targeting-section">
+    <div class="targeting-content">
+      <div class="targeting-text">
+        <span class="targeting-label-text">Targeting:</span>
+        <div id="targeting" class="targeting-info">No element selected</div>
+      </div>
+      <button id="cancel-target" class="cancel-btn" title="Cancel targeting">×</button>
+    </div>
+  </div>
+  <script src="sidepanel.js" type="module"></script>
+</body>
+</html>

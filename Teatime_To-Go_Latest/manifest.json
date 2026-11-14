@@ -1,0 +1,82 @@
+{
+  "name": "Chai - Teatime Teachers To-Go",
+  "description": "Bring the power of your Teatime Teachers account everywhere you go!",
+  "version": "0.2.2",
+  "manifest_version": 3,
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Open Teatime Panel"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Opens the Teatime side panel"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+		"cookies",
+		"downloads",
+    "storage",
+		"tabs",
+		"webRequest",
+		"offscreen",
+		"sidePanel",
+		"alarms"
+    ],
+  "host_permissions": [
+    "https://teatimeteachers.com/*",
+    "https://www.teatimeteachers.com/*",
+    "https://web.toddleapp.com/*",
+    "https://cloud.toddleapp.com/*"
+  ],
+  "content_scripts": [
+	{
+		"matches": [
+			"http://web.toddleapp.com/*",
+			"https://web.toddleapp.com/*",
+			"http://cloud.toddleapp.com/*",
+			"https://cloud.toddleapp.com/*"
+		],
+		"run_at": "document_end",
+		"js": [
+			"toddlecontentScript.js"
+		],
+		"css": [
+			"toddlecontentScript.css"
+		]
+	},
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+		"contentScript.js"
+		],
+      "css": ["contentScript.css"],
+      "run_at": "document_end"
+    }
+  ],
+	"web_accessible_resources": [
+	  {
+		"resources": ["lib/pdf.min.js", "lib/pdf.worker.min.js", "art/teacup36.png", "art/teatimeteachers_logo.svg"],
+		"matches": ["<all_urls>"]
+	  }
+	]
+}

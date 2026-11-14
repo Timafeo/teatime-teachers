@@ -1,0 +1,12 @@
+{
+  "name": "teatime-teachers",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @teatime/web",
+    "dev:egress": "npm run dev --workspace @teatime/egress"
+  }
+}

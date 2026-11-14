@@ -1,0 +1,92 @@
+/* Minimal styles for the injected hamburger + slide-in panel */
+#tt-sidebar-container {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 2147483647; /* very high */
+  font-family: sans-serif;
+}
+
+/* Hamburger button */
+#tt-hamburger {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  cursor: pointer;
+}
+#tt-hamburger:focus { outline: 2px solid #2b7cff; }
+#tt-hamburger .tt-ham-line {
+  display:block;
+  width:18px;
+  height:2px;
+  background:#222;
+  margin:3px 0;
+}
+
+/* Panel */
+#tt-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: 420px;
+  max-width: 95vw;
+  transform: translateX(110%);
+  transition: transform 280ms ease;
+  box-shadow: -4px 0 24px rgba(0,0,0,0.25);
+  background: #fff;
+  display: block;
+  overflow: hidden;
+}
+
+#tt-sidebar-container.tt-open #tt-panel {
+  transform: translateX(0);
+}
+
+/* Iframe fills the panel */
+#tt-iframe {
+  width:100%;
+  height:100vh;
+  border:0;
+  display:block;
+}
+
+/* Make sure the hamburger sits above the panel when open */
+#tt-sidebar-container.tt-open #tt-hamburger {
+  position: absolute;
+  right: 420px; /* sit left of the panel */
+}
+
+/* Visual indicator for selected text editable area - Soft Inner Glow Effect */
+.ai-selected-highlight {
+  position: relative !important;
+  box-shadow:
+    inset 0 0 8px rgba(0, 123, 255, 0.4),
+    inset 0 0 16px rgba(0, 123, 255, 0.2),
+    inset 0 0 24px rgba(0, 123, 255, 0.1) !important;
+  z-index: 10 !important;
+  transition: all 0.3s ease !important;
+  border: 2px solid rgba(0, 123, 255, 0.3) !important;
+  border-radius: 5px !important;
+  background: linear-gradient(135deg, rgba(0, 123, 255, 0.05), rgba(0, 123, 255, 0.02)) !important;
+}
+
+.ai-selected-highlight::before {
+  content: '';
+  position: absolute !important;
+  top: 2px !important;
+  left: 2px !important;
+  right: 2px !important;
+  bottom: 2px !important;
+  background: radial-gradient(ellipse at center, rgba(0, 123, 255, 0.08) 0%, transparent 60%) !important;
+  border-radius: 3px !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+}
