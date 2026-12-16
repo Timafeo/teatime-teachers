@@ -1,0 +1,21 @@
+name: Deploy school site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update the droplet
+        env:
+          SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          HOST: ${{ secrets.DROPLET_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/droplet
+          chmod 600 ~/.ssh/droplet
+          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/droplet "root@${HOST}" \
+            "cd /root/teatime-teachers && git pull --ff-only origin main && docker compose -f docker-compose.school.yml up -d --build"
