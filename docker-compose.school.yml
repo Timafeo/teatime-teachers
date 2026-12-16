@@ -1,11 +1,17 @@
 # One container for a school-run copy or a first public deploy.
 # The database and the school-key worker stay inside the container.
-# Only the teacher site is published. Published pages will use a second
-# port on this same container when that feature is built.
+# The teacher site is published on port 80, so a browser opened to the
+# server IP loads it. Port 3000 stays published for local checks.
+# Trusted HTTPS needs a domain name. Leave APP_ORIGIN on http until TLS
+# is actually in front of this container, or the login cookie is marked
+# Secure and sign-in fails on plain HTTP.
+# Published pages will use a second port on this same container when that
+# feature is built.
 services:
   teatime:
     build: .
     ports:
+      - "80:3000"
       - "3000:3000"
     environment:
       APP_ORIGIN: http://localhost:3000

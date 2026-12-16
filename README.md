@@ -28,10 +28,10 @@ Copy `.env.example` to `.env` when a command needs the database URL. Billing sta
 
 ## One-container school copy
 
-`docker-compose.school.yml` builds one container. Postgres and the school-key worker stay inside it and are not published. The teacher site is `http://localhost:3000`. `BILLING_ENABLED` is false, so this copy does not ask the school to pay. The first start stores generated secrets in the volume. Keep that volume: replacing it makes saved school keys unreadable.
+`docker-compose.school.yml` builds one container. Postgres and the school-key worker stay inside it and are not published. The teacher site is published on port 80 and on port 3000. On a server, allow inbound HTTP and open `http://SERVER_IP`. On the same machine, `http://localhost:3000` still works. `BILLING_ENABLED` is false, so this copy does not ask the school to pay. The first start stores generated secrets in the volume. Keep that volume: replacing it makes saved school keys unreadable.
 
 ```bash
 docker compose -f docker-compose.school.yml up -d --build
 ```
 
-For a public host, set `APP_ORIGIN` to the `https://` address teachers use and put TLS in front of port 3000. The container itself speaks HTTP. A published-pages address will be a second port on this same container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.
+The container speaks HTTP. A trusted certificate cannot be issued for a bare IP address. When a domain is attached later, put TLS in front of this container and set `APP_ORIGIN` to the `https://` address teachers use. Until that TLS endpoint exists, leave `APP_ORIGIN` on an `http://` value so the login cookie is sent. A published-pages address will be a second port on this same container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.
