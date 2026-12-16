@@ -44,8 +44,15 @@ function base64UrlToBytes(value: string) {
   return bytes;
 }
 
+function requireWebCrypto() {
+  if (!crypto.subtle) {
+    throw new Error("Saving a key needs HTTPS. This address is plain HTTP, so the browser will not create the key lock.");
+  }
+}
+
 async function deriveKek(password: string, salt: Uint8Array, params: SealedKey["kdfParams"]) {
   if (params.algorithm !== "argon2id") throw new VaultPasswordError();
+  requireWebCrypto();
   const hash = await argon2id({
     password,
     salt,
@@ -61,6 +68,7 @@ async function deriveKek(password: string, salt: Uint8Array, params: SealedKey["
 }
 
 export async function sealApiKey(apiKey: string, password: string): Promise<SealedKey> {
+  requireWebCrypto();
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const dekRaw = crypto.getRandomValues(new Uint8Array(32));
   const kek = await deriveKek(password, salt, KDF_PARAMS);
@@ -166,6 +174,8 @@ export async function readRememberedVaultSecret(userId: string) {
 }
 
 export async function rememberVaultSecret(userId: string, secret: string) {
+  // Browsers hide crypto.subtle on plain HTTP. Sign-in can finish; the device lock waits for HTTPS.
+  if (!crypto.subtle) return;
   const existing = await readRecord(userId);
   const deviceKey =
     existing?.deviceKey ??
