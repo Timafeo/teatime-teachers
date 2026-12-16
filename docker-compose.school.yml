@@ -1,0 +1,20 @@
+# One container for a school-run copy or a first public deploy.
+# The database and the school-key worker stay inside the container.
+# Only the teacher site is published. Published pages will use a second
+# port on this same container when that feature is built.
+services:
+  teatime:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      APP_ORIGIN: http://localhost:3000
+      BILLING_ENABLED: "false"
+    volumes:
+      - teatime-data:/var/lib/postgresql/data
+      - teatime-secrets:/var/lib/teatime
+    restart: unless-stopped
+
+volumes:
+  teatime-data:
+  teatime-secrets:

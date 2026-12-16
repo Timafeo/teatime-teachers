@@ -25,3 +25,13 @@ npm run dev
 The site runs at `http://localhost:3000`. The egress health check is `npm run dev:egress`, then `http://localhost:3001/health`.
 
 Copy `.env.example` to `.env` when a command needs the database URL. Billing stays off for local and self-hosted runs.
+
+## One-container school copy
+
+`docker-compose.school.yml` builds one container. Postgres and the school-key worker stay inside it and are not published. The teacher site is `http://localhost:3000`. `BILLING_ENABLED` is false, so this copy does not ask the school to pay. The first start stores generated secrets in the volume. Keep that volume: replacing it makes saved school keys unreadable.
+
+```bash
+docker compose -f docker-compose.school.yml up -d --build
+```
+
+For a public host, set `APP_ORIGIN` to the `https://` address teachers use and put TLS in front of port 3000. The container itself speaks HTTP. A published-pages address will be a second port on this same container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.

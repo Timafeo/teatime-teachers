@@ -15,6 +15,8 @@ CREATE TABLE identities (
   provider text NOT NULL,
   provider_account_id text NOT NULL,
   password_hash text,
+  login_salt text,
+  vault_salt text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX identities_provider_account ON identities (provider, provider_account_id);

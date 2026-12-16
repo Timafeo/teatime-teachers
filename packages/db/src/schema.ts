@@ -1,8 +1,11 @@
+import { sql } from "drizzle-orm";
 import {
+  boolean,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -17,6 +20,8 @@ export const messagePartKind = pgEnum("message_part_kind", ["text", "image", "au
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   displayName: text("display_name"),
+  privilege: text("privilege").notNull().default("teacher"),
+  keyChoice: text("key_choice").notNull().default("organizational"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -30,6 +35,8 @@ export const identities = pgTable(
     provider: text("provider").notNull(),
     providerAccountId: text("provider_account_id").notNull(),
     passwordHash: text("password_hash"),
+    loginSalt: text("login_salt"),
+    vaultSalt: text("vault_salt"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("identities_provider_account").on(table.provider, table.providerAccountId)],
@@ -48,6 +55,7 @@ export const sessions = pgTable("sessions", {
 export const organizations = pgTable("organizations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  orgKeyFailStreak: integer("org_key_fail_streak").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -62,9 +70,14 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id),
     role: membershipRole("role").notNull(),
+    subject: text("subject"),
+    grade: text("grade"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("memberships_org_user").on(table.organizationId, table.userId)],
+  (table) => [
+    uniqueIndex("memberships_org_user").on(table.organizationId, table.userId),
+    uniqueIndex("memberships_user").on(table.userId),
+  ],
 );
 
 export const subscriptions = pgTable("subscriptions", {
@@ -93,6 +106,8 @@ export const connections = pgTable("connections", {
   kdfSalt: text("kdf_salt"),
   kdfParams: jsonb("kdf_params"),
   keyVersion: integer("key_version").notNull().default(1),
+  modelIds: jsonb("model_ids").$type<string[] | null>(),
+  modelsCheckedAt: timestamp("models_checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -156,6 +171,7 @@ export const messages = pgTable("messages", {
     .references(() => conversations.id),
   authorType: text("author_type").notNull(),
   authorId: uuid("author_id"),
+  model: text("model"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -169,6 +185,8 @@ export const messageParts = pgTable("message_parts", {
   textContent: text("text_content"),
   mimeType: text("mime_type"),
   storageKey: text("storage_key"),
+  fileLabel: text("file_label"),
+  fileReading: text("file_reading"),
 });
 
 export const savedResults = pgTable("saved_results", {
@@ -181,6 +199,121 @@ export const savedResults = pgTable("saved_results", {
   inputSnapshot: jsonb("input_snapshot").notNull(),
   outputSnapshot: jsonb("output_snapshot").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const adminActions = pgTable("admin_actions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorUserId: uuid("actor_user_id")
+    .notNull()
+    .references(() => users.id),
+  action: text("action").notNull(),
+  targetLabel: text("target_label").notNull(),
+  beforeValue: text("before_value"),
+  afterValue: text("after_value"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const schoolTags = pgTable(
+  "school_tags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("school_tags_org_name").on(table.organizationId, sql`lower(${table.name})`)],
+);
+
+export const memberTags = pgTable(
+  "member_tags",
+  {
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => schoolTags.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tagId, table.userId] })],
+);
+
+export const toolTagGrants = pgTable(
+  "tool_tag_grants",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    toolId: text("tool_id").notNull(),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => schoolTags.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.toolId, table.tagId] })],
+);
+
+export const toolAccess = pgTable(
+  "tool_access",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    toolId: text("tool_id").notNull(),
+    blocked: boolean("blocked").notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.toolId] })],
+);
+
+export const organizationalTools = pgTable("organizational_tools", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organizations.id),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const toolAssignments = pgTable("tool_assignments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  toolId: uuid("tool_id")
+    .notNull()
+    .references(() => organizationalTools.id),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organizations.id),
+  subject: text("subject"),
+  grade: text("grade"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customTools = pgTable("custom_tools", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerUserId: uuid("owner_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  buttonLabel: text("button_label").notNull(),
+  explanation: text("explanation").notNull(),
+  instructions: text("instructions").notNull(),
+  color: text("color"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customToolFields = pgTable("custom_tool_fields", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  toolId: uuid("tool_id")
+    .notNull()
+    .references(() => customTools.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  label: text("label").notNull(),
+  required: boolean("required").notNull().default(true),
 });
 
 export const usageEvents = pgTable("usage_events", {

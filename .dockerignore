@@ -1,0 +1,15 @@
+.git
+**/.git
+**/node_modules
+**/.next
+.env
+.env.*
+**/.env
+**/.env.*
+Teatime_To-Go_Latest
+code_snippets_to_study
+specs
+agent-transcripts
+*.md
+Dockerfile*
+docker-compose*.yml

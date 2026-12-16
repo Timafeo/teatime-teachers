@@ -1,0 +1,35 @@
+export const gradeLevels = [
+  ["pre-k", "Pre-K"],
+  ["kindergarten", "Kindergarten"],
+  ["1st-grade", "1st grade"],
+  ["2nd-grade", "2nd grade"],
+  ["3rd-grade", "3rd grade"],
+  ["4th-grade", "4th grade"],
+  ["5th-grade", "5th grade"],
+  ["6th-grade", "6th grade"],
+  ["7th-grade", "7th grade"],
+  ["8th-grade", "8th grade"],
+  ["9th-grade", "9th grade"],
+  ["10th-grade", "10th grade"],
+  ["11th-grade", "11th grade"],
+  ["12th-grade", "12th grade"],
+  ["university", "University"],
+  ["professional-staff", "Professional Staff"],
+  ["year-1", "Year 1"],
+  ["year-2", "Year 2"],
+  ["year-3", "Year 3"],
+  ["year-4", "Year 4"],
+  ["year-5", "Year 5"],
+  ["year-6", "Year 6"],
+  ["year-7", "Year 7"],
+  ["year-8", "Year 8"],
+  ["year-9", "Year 9"],
+  ["year-10", "Year 10"],
+  ["year-11", "Year 11"],
+  ["year-12", "Year 12"],
+  ["year-13", "Year 13"],
+] as const;
+
+export function gradeLabel(id: string) {
+  return gradeLevels.find((item) => item[0] === id)?.[1] ?? id;
+}

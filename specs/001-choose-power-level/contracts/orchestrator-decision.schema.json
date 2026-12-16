@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teatime.teachers/contracts/orchestrator-decision.schema.json",
+  "title": "OrchestratorDecision",
+  "description": "Fixed decision returned to the browser by the Low-level routing call. The teacher never sees this object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["understood", "parts"],
+  "properties": {
+    "understood": {
+      "type": "boolean",
+      "description": "False means the request is unclear. The tool produces a written reply and does not retry."
+    },
+    "parts": {
+      "type": "array",
+      "description": "Empty when understood is false. When understood is true and this array is empty, the tool treats the decision as unclear.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "instruction"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["reply", "picture", "file"]
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The instruction for this part only. The part call receives this text, not the other parts."
+          }
+        }
+      }
+    }
+  }
+}
