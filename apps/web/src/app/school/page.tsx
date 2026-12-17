@@ -19,6 +19,7 @@ export default async function SchoolPage({
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);
   if (access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
+  if (access?.setupComplete === false) redirect("/school/setup");
   await ensureSchoolToolDefaults(access.schoolId);
   const [{ members, tags }, ready, grants, blocked, services] = await Promise.all([
     schoolMembers(access.schoolId),
@@ -34,7 +35,6 @@ export default async function SchoolPage({
     <main className="wide">
       <p className="eyebrow">School manager</p>
       <h1>{access.schoolName}</h1>
-      <p>The cloud plan shown at signup is $40 USD per month for unlimited teachers. This preview is not charged.</p>
       {domainMessage ? <p className={query.domain === "saved" ? "notice" : "error"}>{domainMessage}</p> : null}
       <SchoolDomainForm domain={access.emailDomain} returnTo="school" />
       {access.failStreak >= 3 ? <p className="notice">The organizational key is failing.</p> : null}

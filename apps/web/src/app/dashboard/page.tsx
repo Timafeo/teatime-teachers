@@ -16,6 +16,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   const access = await getAccountAccess(user.id);
+  if (access?.privilege === "school_manager" && access.setupComplete === false) redirect("/school/setup");
   const [keyRows, recent, orgTools, classroomList, myTools, myToolsReach, awaiting, schoolReady, salts, storedKeys, choices] = await Promise.all([
     getDb()
       .select({ id: connections.id })

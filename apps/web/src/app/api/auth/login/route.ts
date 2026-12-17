@@ -1,3 +1,4 @@
+import { getAccountAccess } from "../../../../lib/account-access";
 import { verifyPassword } from "../../../../lib/passwords";
 import { startSession } from "../../../../lib/session";
 import {
@@ -29,5 +30,7 @@ export async function POST(request: Request) {
   if (!identity?.passwordHash || !matches) return Response.json(mismatch, { status: 401 });
 
   await startSession(identity.userId);
-  return Response.json({ userId: identity.userId });
+  const access = await getAccountAccess(identity.userId);
+  const next = access?.privilege === "school_manager" && access.setupComplete === false ? "/school/setup" : "/dashboard";
+  return Response.json({ userId: identity.userId, next });
 }

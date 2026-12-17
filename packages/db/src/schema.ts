@@ -58,6 +58,7 @@ export const organizations = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
     emailDomain: text("email_domain"),
+    setupComplete: boolean("setup_complete").notNull().default(true),
     orgKeyFailStreak: integer("org_key_fail_streak").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { deriveLoginVerifier, deriveVaultSecret, randomSalt, rememberVaultSecret } from "@teatime/client-ai";
-import { PASSWORD_KEY_NOTICE, SCHOOL_ACCOUNT_NOTICE } from "../../lib/key-copy";
+import { PASSWORD_KEY_NOTICE } from "../../lib/key-copy";
 
 export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }) {
-  const [schoolName, setSchoolName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,7 +39,6 @@ export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }
           vaultSalt,
           verifier,
           kind,
-          schoolName: schoolName.trim(),
         }),
       });
       const body = (await response.json()) as { userId?: string; next?: string; error?: string };
@@ -55,17 +53,13 @@ export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }
 
   return (
     <form onSubmit={onSubmit}>
-      <p className="notice">{kind === "school" ? SCHOOL_ACCOUNT_NOTICE : PASSWORD_KEY_NOTICE}</p>
-      {kind === "school" ? (
+      {kind === "teacher" ? <p className="notice">{PASSWORD_KEY_NOTICE}</p> : null}
+      {kind === "teacher" ? (
         <label>
-          School name
-          <input value={schoolName} onChange={(event) => setSchoolName(event.target.value)} autoComplete="organization" required />
+          Name
+          <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" required />
         </label>
       ) : null}
-      <label>
-        Name
-        <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" required />
-      </label>
       <label>
         Email
         <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required />

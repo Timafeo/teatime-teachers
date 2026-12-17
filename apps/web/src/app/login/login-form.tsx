@@ -27,10 +27,10 @@ export function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim().toLowerCase(), verifier }),
       });
-      const body = (await response.json()) as { userId?: string; error?: string };
+      const body = (await response.json()) as { userId?: string; next?: string; error?: string };
       if (!response.ok || !body.userId) throw new Error(body.error ?? "That email and password did not match.");
       await rememberVaultSecret(body.userId, secret);
-      window.location.assign("/dashboard");
+      window.location.assign(body.next || "/dashboard");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "That email and password did not match.");
       setBusy(false);

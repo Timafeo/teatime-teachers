@@ -47,6 +47,7 @@ export async function getAccountAccess(userId: string) {
       grade: memberships.grade,
       failStreak: organizations.orgKeyFailStreak,
       emailDomain: organizations.emailDomain,
+      setupComplete: organizations.setupComplete,
     })
     .from(memberships)
     .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
@@ -59,6 +60,7 @@ export async function getAccountAccess(userId: string) {
     schoolId: membership?.organizationId ?? null,
     schoolName: membership?.schoolName ?? null,
     emailDomain: membership?.emailDomain ?? null,
+    setupComplete: membership?.setupComplete ?? true,
     schoolRole: membership?.schoolRole ?? null,
     subject: membership?.subject ?? null,
     grade: membership?.grade ?? null,
