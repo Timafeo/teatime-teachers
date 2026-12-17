@@ -7,6 +7,7 @@ import { saltsForUser } from "../../lib/auth-request";
 import { getCurrentUser } from "../../lib/session";
 import { KeyManager, type StoredConnection } from "../keys/key-manager";
 import { PasswordForm } from "../keys/password-form";
+import { domainNotice, SchoolDomainForm } from "../school/domain-form";
 
 const sections = [
   { id: "keys", label: "API keys" },
@@ -65,10 +66,15 @@ function MenuIcon({ section }: { section: Section }) {
   );
 }
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string; domain?: string; joined?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const section = chosenSection((await searchParams).section);
+  const query = await searchParams;
+  const section = chosenSection(query.section);
   const [salts, access, choices, account] = await Promise.all([
     saltsForUser(user.id),
     getAccountAccess(user.id),
@@ -159,6 +165,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   {access.subject ? <p>Subject: {access.subject}</p> : null}
                   {access.grade ? <p>Grade: {access.grade}</p> : null}
                   {planText ? <p>{planText}</p> : null}
+                  {access.emailDomain ? <p>Teachers at {access.emailDomain} join this school.</p> : null}
+                  {access.privilege === "school_manager" ? (
+                    <>
+                      {domainNotice(query.domain, query.joined) ? (
+                        <p className={query.domain === "saved" ? "notice" : "error"}>{domainNotice(query.domain, query.joined)}</p>
+                      ) : null}
+                      <SchoolDomainForm domain={access.emailDomain} returnTo="settings" />
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <p>This account is not part of a school.</p>

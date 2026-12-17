@@ -25,7 +25,7 @@ export default async function HomePage() {
       <ul className="points">
         <li>Teachers do not pay Teatime. Usage is billed by the provider on the key you supply.</li>
         <li>A personal key is encrypted before it is saved. The server cannot read it.</li>
-        <li>A school will later be able to share one key with its teachers without placing that key on their computers.</li>
+        <li>A school can share one key with its teachers without placing that key on their computers.</li>
       </ul>
     </main>
   );

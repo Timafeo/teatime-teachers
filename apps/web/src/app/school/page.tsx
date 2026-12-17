@@ -6,9 +6,14 @@ import { ensureSchoolToolDefaults } from "../../lib/school-defaults";
 import { describeSchoolServices, readSchoolServices } from "../../lib/school-catalog";
 import { managedTools } from "../../lib/tools";
 import { AccessSwitch } from "./access-switch";
+import { domainNotice, SchoolDomainForm } from "./domain-form";
 import { MemberTags } from "./member-tags";
 
-export default async function SchoolPage({ searchParams }: { searchParams: Promise<{ key?: string; member?: string; tag?: string }> }) {
+export default async function SchoolPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ key?: string; member?: string; tag?: string; domain?: string; joined?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);
@@ -22,11 +27,15 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
     readSchoolServices(access.schoolId),
   ]);
   const query = await searchParams;
+  const domainMessage = domainNotice(query.domain, query.joined);
 
   return (
     <main className="wide">
       <p className="eyebrow">School manager</p>
       <h1>{access.schoolName}</h1>
+      <p>The cloud plan shown at signup is $40 USD per month for unlimited teachers. This preview is not charged.</p>
+      {domainMessage ? <p className={query.domain === "saved" ? "notice" : "error"}>{domainMessage}</p> : null}
+      <SchoolDomainForm domain={access.emailDomain} returnTo="school" />
       {access.failStreak >= 3 ? <p className="notice">The organizational key is failing.</p> : null}
       {query.key === "replaced" ? <p className="notice">The key works. It is set up.</p> : null}
       {query.key === "checked" ? <p className="notice">The model list is up to date.</p> : null}

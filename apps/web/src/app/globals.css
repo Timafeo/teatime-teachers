@@ -189,6 +189,29 @@ main.wide {
   font-size: 1.35rem;
 }
 
+.account-paths {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+}
+
+.path-card {
+  border: 1px solid #d9d0c4;
+  border-radius: 0.7rem;
+  background: #fffaf3;
+  margin-top: 1rem;
+}
+
+.account-paths .path-card {
+  margin-top: 0;
+}
+
+.price {
+  font-family: Georgia, "Iowan Old Style", Palatino, serif;
+  font-size: 1.6rem;
+  color: #211c17;
+}
+
 .card p {
   color: #5c534b;
 }

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { deriveLoginVerifier, deriveVaultSecret, randomSalt, rememberVaultSecret } from "@teatime/client-ai";
 import { PASSWORD_KEY_NOTICE } from "../../lib/key-copy";
 
-export function SignUpForm() {
+export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }) {
+  const [schoolName, setSchoolName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,12 +39,14 @@ export function SignUpForm() {
           loginSalt,
           vaultSalt,
           verifier,
+          kind,
+          schoolName: schoolName.trim(),
         }),
       });
-      const body = (await response.json()) as { userId?: string; error?: string };
+      const body = (await response.json()) as { userId?: string; next?: string; error?: string };
       if (!response.ok || !body.userId) throw new Error(body.error ?? "The account could not be saved. Try again.");
       await rememberVaultSecret(body.userId, secret);
-      window.location.assign("/dashboard");
+      window.location.assign(body.next || "/dashboard");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The account could not be saved. Try again.");
       setBusy(false);
@@ -53,6 +56,12 @@ export function SignUpForm() {
   return (
     <form onSubmit={onSubmit}>
       <p className="notice">{PASSWORD_KEY_NOTICE}</p>
+      {kind === "school" ? (
+        <label>
+          School name
+          <input value={schoolName} onChange={(event) => setSchoolName(event.target.value)} autoComplete="organization" required />
+        </label>
+      ) : null}
       <label>
         Name
         <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" required />
@@ -85,7 +94,7 @@ export function SignUpForm() {
       </label>
       {error ? <p className="error">{error}</p> : null}
       <button type="submit" disabled={busy}>
-        {busy ? "Creating account…" : "Create account"}
+        {busy ? "Creating account…" : kind === "school" ? "Create school account" : "Create account"}
       </button>
     </form>
   );
