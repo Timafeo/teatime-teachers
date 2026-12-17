@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { deriveLoginVerifier, deriveVaultSecret, randomSalt, rememberVaultSecret } from "@teatime/client-ai";
-import { PASSWORD_KEY_NOTICE } from "../../lib/key-copy";
+import { PASSWORD_KEY_NOTICE, SCHOOL_ACCOUNT_NOTICE } from "../../lib/key-copy";
 
 export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }) {
   const [schoolName, setSchoolName] = useState("");
@@ -55,7 +55,7 @@ export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }
 
   return (
     <form onSubmit={onSubmit}>
-      <p className="notice">{PASSWORD_KEY_NOTICE}</p>
+      <p className="notice">{kind === "school" ? SCHOOL_ACCOUNT_NOTICE : PASSWORD_KEY_NOTICE}</p>
       {kind === "school" ? (
         <label>
           School name

@@ -4,6 +4,7 @@ import { serviceProviders } from "../../lib/providers";
 import { getCurrentUser } from "../../lib/session";
 import { ensureSchoolToolDefaults } from "../../lib/school-defaults";
 import { describeSchoolServices, readSchoolServices } from "../../lib/school-catalog";
+import { SCHOOL_KEY_NOTICE } from "../../lib/key-copy";
 import { managedTools } from "../../lib/tools";
 import { AccessSwitch } from "./access-switch";
 import { domainNotice, SchoolDomainForm } from "./domain-form";
@@ -44,6 +45,7 @@ export default async function SchoolPage({
       {query.key === "failed" ? <p className="error">The key could not be saved.</p> : null}
       {query.member === "removed" ? <p className="notice">That person was removed from the school. Their account still exists.</p> : null}
       {query.tag === "invalid" ? <p className="error">A tag needs a name of 40 characters or fewer.</p> : null}
+      <p>{SCHOOL_KEY_NOTICE}</p>
       {serviceProviders.filter((provider) => provider.baseUrl).map((provider) => {
         const service = services.find((item) => item.provider === provider.id);
         return (
