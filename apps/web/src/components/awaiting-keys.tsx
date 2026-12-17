@@ -3,8 +3,9 @@ import Link from "next/link";
 export function AwaitingKeysNotice() {
   return (
     <p className="notice">
-      Please speak to your local Teatime Teachers administrator about setting up AI calls via settings, or{" "}
-      <Link href="/settings?section=keys">connect your own personal API keys</Link> to get started now.
+      Your school is registered with Teatime Teachers, but hasn't completed setting up a school-provided AI. Please
+      speak with your local administrator or{" "}
+      <Link href="/settings?section=keys">set up your own personal API keys</Link> to get started now.
     </p>
   );
 }
