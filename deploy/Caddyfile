@@ -1,0 +1,3 @@
+temp.teatimeteachers.com {
+	reverse_proxy teatime:3000
+}

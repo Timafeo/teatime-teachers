@@ -18,4 +18,4 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/droplet
           chmod 600 ~/.ssh/droplet
           ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/droplet "root@${HOST}" \
-            "cd /root/teatime-teachers && git pull --ff-only origin main && docker compose -f docker-compose.school.yml up -d --build"
+            "ufw route allow proto tcp from any to any port 80 && ufw route allow proto tcp from any to any port 443 && cd /root/teatime-teachers && git pull --ff-only origin main && docker compose -f docker-compose.school.yml up -d --build"

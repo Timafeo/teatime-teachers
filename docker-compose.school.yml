@@ -1,26 +1,37 @@
-# One container for a school-run copy or a first public deploy.
-# The database and the school-key worker stay inside the container.
-# The teacher site is published on port 80, so a browser opened to the
-# server IP loads it. Port 3000 stays published for local checks.
-# Trusted HTTPS needs a domain name. Leave APP_ORIGIN on http until TLS
-# is actually in front of this container, or the login cookie is marked
-# Secure and sign-in fails on plain HTTP.
-# Published pages will use a second port on this same container when that
+# One container for the school app, and Caddy in front of it for HTTPS.
+# The database and the school-key worker stay inside the app container.
+# Caddy owns ports 80 and 443, obtains the certificate, and forwards to
+# the app. The app itself stays on plain HTTP inside the Docker network.
+# Published pages will use a second port on the app container when that
 # feature is built.
 services:
   teatime:
     build: .
     ports:
-      - "80:3000"
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
-      APP_ORIGIN: http://localhost:3000
+      APP_ORIGIN: https://temp.teatimeteachers.com
       BILLING_ENABLED: "false"
     volumes:
       - teatime-data:/var/lib/postgresql/data
       - teatime-secrets:/var/lib/teatime
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - teatime
+    restart: unless-stopped
+
 volumes:
   teatime-data:
   teatime-secrets:
+  caddy-data:
+  caddy-config:

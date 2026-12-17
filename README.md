@@ -28,10 +28,10 @@ Copy `.env.example` to `.env` when a command needs the database URL. Billing sta
 
 ## One-container school copy
 
-`docker-compose.school.yml` builds one container. Postgres and the school-key worker stay inside it and are not published. The teacher site is published on port 80 and on port 3000. On a server, allow inbound HTTP and open `http://SERVER_IP`. On the same machine, `http://localhost:3000` still works. `BILLING_ENABLED` is false, so this copy does not ask the school to pay. The first start stores generated secrets in the volume. Keep that volume: replacing it makes saved school keys unreadable.
+`docker-compose.school.yml` builds the app container and runs Caddy in front of it. Postgres and the school-key worker stay inside the app container and are not published. Caddy listens on ports 80 and 443, gets a certificate for `temp.teatimeteachers.com`, and forwards to the app. `BILLING_ENABLED` is false, so this copy does not ask the school to pay. The first start stores generated secrets in the volume. Keep that volume: replacing it makes saved school keys unreadable.
 
 ```bash
 docker compose -f docker-compose.school.yml up -d --build
 ```
 
-The container speaks HTTP. A trusted certificate cannot be issued for a bare IP address. When a domain is attached later, put TLS in front of this container and set `APP_ORIGIN` to the `https://` address teachers use. Until that TLS endpoint exists, leave `APP_ORIGIN` on an `http://` value so the login cookie is sent. A published-pages address will be a second port on this same container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.
+The public address is `https://temp.teatimeteachers.com`. `APP_ORIGIN` is that same address, so the login cookie is marked Secure. A published-pages address will be a second port on the app container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.
