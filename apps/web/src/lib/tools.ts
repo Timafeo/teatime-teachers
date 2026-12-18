@@ -24,6 +24,12 @@ export const classroomTools = [
     href: "/tools/content-generator",
   },
   {
+    id: "ai-grading",
+    name: "AI Powered Grading",
+    summary: "Read a mark scheme, mark one student's work more than once, and download the marks you keep.",
+    href: "/tools/ai-grading",
+  },
+  {
     id: "screen-monitor",
     name: "Screen Monitor",
     summary: "Watch a student's screen live while they work on their own device.",

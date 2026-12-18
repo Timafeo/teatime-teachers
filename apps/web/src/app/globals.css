@@ -2521,3 +2521,24 @@ body.tool-work-lock {
   color: #333;
   text-align: left;
 }
+
+.grading-paper {
+  margin: 0.5rem 0 0.5rem 1.25rem;
+  padding: 0;
+}
+
+.grading-paper li {
+  margin: 0.4rem 0;
+}
+
+.grading-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.grading-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

@@ -6,7 +6,7 @@ import { KeyDock } from "../components/key-dock";
 import { SiteNav } from "../components/site-nav";
 import { getAccountAccess, keyChoices } from "../lib/account-access";
 import { getCurrentUser } from "../lib/session";
-import { logOut } from "./actions";
+import { SignOutButton } from "../components/sign-out-button";
 import "./globals.css";
 
 export const metadata = {
@@ -37,9 +37,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <SiteNav>
               {user ? (
                 setupPending ? (
-                  <form action={logOut}>
-                    <button type="submit">Sign out</button>
-                  </form>
+                  <SignOutButton />
                 ) : (
                   <>
                     <Link href="/dashboard">My Tools</Link>
@@ -47,9 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Link href="/settings">Settings</Link>
                     {access?.privilege === "teatime_admin" ? <Link href="/admin">Admin</Link> : null}
                     {access?.privilege === "school_manager" ? <Link href="/school">School</Link> : null}
-                    <form action={logOut}>
-                      <button type="submit">Sign out</button>
-                    </form>
+                    <SignOutButton />
                   </>
                 )
               ) : (

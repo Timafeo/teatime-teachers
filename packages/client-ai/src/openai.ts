@@ -632,6 +632,75 @@ export async function chooseOpenAiFiles(options: {
   }
 }
 
+export type GradedPapers = {
+  text: string;
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+};
+
+function gradeOutput(body: unknown) {
+  const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const usage = record.usage && typeof record.usage === "object" ? (record.usage as Record<string, unknown>) : {};
+  const inputTokens = typeof usage.input_tokens === "number" ? usage.input_tokens : null;
+  const outputTokens = typeof usage.output_tokens === "number" ? usage.output_tokens : null;
+  let text = typeof record.output_text === "string" ? record.output_text.trim() : "";
+  if (!text) {
+    const parts: string[] = [];
+    const output = Array.isArray(record.output) ? record.output : [];
+    for (const item of output) {
+      if (!item || typeof item !== "object" || !Array.isArray((item as { content?: unknown }).content)) continue;
+      for (const block of (item as { content: unknown[] }).content) {
+        if (block && typeof block === "object" && typeof (block as { text?: unknown }).text === "string") {
+          parts.push((block as { text: string }).text);
+        }
+      }
+    }
+    text = parts.join("").trim();
+  }
+  return { text, inputTokens, outputTokens };
+}
+
+export async function gradeOpenAiPapers(options: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  files: ContainerFile[];
+}): Promise<GradedPapers> {
+  if (!modelHas(options.model, capability.fileGeneration)) throw new Error("This model cannot read a file.");
+  const attached = options.files.slice(0, 2);
+  if (attached.length < 1) throw new Error("The file could not be read.");
+  const container = await createFileContainer(options.apiKey, attached);
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: options.model,
+      instructions: [
+        "Use the code interpreter to read the uploaded files.",
+        `These files are already in the container: ${attached.map((file) => file.filename).join(", ")}. Use their exact bytes.`,
+        "Do not create a new file.",
+        "Return only the JSON object requested. Do not add any other text.",
+      ].join(" "),
+      input: options.prompt.slice(0, 100_000),
+      tools: [{ type: "code_interpreter", container }],
+      tool_choice: "required",
+    }),
+  });
+  if (!response.ok) {
+    let detail = "";
+    try {
+      detail = await response.text();
+    } catch {
+      detail = "";
+    }
+    throw new Error(shortOpenAiError(response.status, detail));
+  }
+  const graded = gradeOutput((await response.json()) as unknown);
+  if (!graded.text || graded.text.length > 100_000) throw new Error("The file could not be read.");
+  return { text: graded.text, model: options.model, inputTokens: graded.inputTokens, outputTokens: graded.outputTokens };
+}
+
 export async function readOpenAiFiles(options: {
   apiKey: string;
   model: string;

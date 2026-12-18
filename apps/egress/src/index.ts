@@ -343,6 +343,70 @@ async function makeFile(key: string, model: string, instruction: string, prompt:
   return { model, note, files };
 }
 
+function gradeOutput(body: unknown) {
+  const record = body && typeof body === "object" ? body : {};
+  const usage = record.usage && typeof record.usage === "object" ? record.usage : {};
+  const inputTokens = typeof usage.input_tokens === "number" ? usage.input_tokens : null;
+  const outputTokens = typeof usage.output_tokens === "number" ? usage.output_tokens : null;
+  let text = typeof record.output_text === "string" ? record.output_text.trim() : "";
+  if (!text) {
+    const parts = [];
+    const output = Array.isArray(record.output) ? record.output : [];
+    for (const item of output) {
+      if (!item || typeof item !== "object" || !Array.isArray(item.content)) continue;
+      for (const block of item.content) {
+        if (block && typeof block === "object" && typeof block.text === "string") parts.push(block.text);
+      }
+    }
+    text = parts.join("").trim();
+  }
+  return { text, inputTokens, outputTokens };
+}
+
+async function gradeUploaded(key, model, prompt, attached) {
+  if (attached.length < 1 || attached.length > 2) return null;
+  const created = await fetch("https://api.openai.com/v1/containers", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "teatime" }),
+  });
+  if (!created.ok) return null;
+  const createdBody = await created.json();
+  if (!createdBody.id) return null;
+  for (const file of attached) {
+    const bytes = dataUrlBytes(file.dataUrl);
+    if (!bytes || bytes.byteLength < 1) return null;
+    const form = new FormData();
+    form.append("file", new Blob([new Uint8Array(bytes)]), safeFilename(file.filename));
+    const uploaded = await fetch(`https://api.openai.com/v1/containers/${createdBody.id}/files`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+    });
+    if (!uploaded.ok) return null;
+  }
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      instructions: [
+        "Use the code interpreter to read the uploaded files.",
+        `These files are already in the container: ${attached.map((file) => file.filename).join(", ")}. Use their exact bytes.`,
+        "Do not create a new file.",
+        "Return only the JSON object requested. Do not add any other text.",
+      ].join(" "),
+      input: prompt.slice(0, 100_000),
+      tools: [{ type: "code_interpreter", container: createdBody.id }],
+      tool_choice: "required",
+    }),
+  });
+  if (!response.ok) return null;
+  const graded = gradeOutput(await response.json());
+  if (!graded.text || graded.text.length > 100_000) return null;
+  return { text: graded.text, model, inputTokens: graded.inputTokens, outputTokens: graded.outputTokens };
+}
+
 async function readUploaded(
   key: string,
   model: string,
@@ -683,6 +747,19 @@ const server = createServer(async (request, response) => {
         }
       }
       send(response, 200, { ids });
+      return;
+    }
+    if (request.url === "/grade" && request.method === "POST") {
+      const key = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
+      const model = typeof body.model === "string" ? body.model.slice(0, 80) : "";
+      const prompt = typeof body.prompt === "string" ? body.prompt : "";
+      const attached = readTeacherFiles(body);
+      const result = key && model && prompt && attached && attached.length <= 2 ? await gradeUploaded(key, model, prompt, attached) : null;
+      if (!result) {
+        send(response, 502, { ok: false });
+        return;
+      }
+      send(response, 200, result);
       return;
     }
     if (request.url === "/read" && request.method === "POST") {

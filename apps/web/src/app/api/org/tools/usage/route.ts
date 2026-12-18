@@ -7,7 +7,24 @@ import { isServiceProvider } from "../../../../../lib/providers";
 import { getCurrentUser } from "../../../../../lib/session";
 import { packagedWorkflows } from "../../../../../lib/tool-steps";
 
-const hidden = ["apiKey", "password", "vaultSecret", "schoolKey", "prompt", "messages", "instructions", "answers", "output", "steps", "schema", "workflow"];
+const hidden = [
+  "apiKey",
+  "password",
+  "vaultSecret",
+  "schoolKey",
+  "prompt",
+  "messages",
+  "instructions",
+  "answers",
+  "output",
+  "steps",
+  "schema",
+  "workflow",
+  "markScheme",
+  "studentWork",
+  "sheet",
+  "passes",
+];
 
 function count(value: unknown) {
   if (value === null || value === undefined) return null;
@@ -21,7 +38,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || hidden.some((key) => key in body)) return NextResponse.json({ error: "That use could not be counted." }, { status: 400 });
   const toolId = typeof body.toolId === "string" ? body.toolId : "";
-  if (!packagedWorkflows[toolId]) return NextResponse.json({ error: "That use could not be counted." }, { status: 400 });
+  if (!packagedWorkflows[toolId] && toolId !== "ai-grading") {
+    return NextResponse.json({ error: "That use could not be counted." }, { status: 400 });
+  }
   if (!isServiceProvider(String(body.provider ?? ""))) return NextResponse.json({ error: "That use could not be counted." }, { status: 400 });
   const model = typeof body.model === "string" && /^[A-Za-z0-9._:-]{1,80}$/.test(body.model) ? body.model : null;
   const inputTokens = count(body.inputTokens);

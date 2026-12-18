@@ -53,6 +53,7 @@ export {
   chooseOpenAiFiles,
   clipFileLabel,
   labelOpenAiFile,
+  gradeOpenAiPapers,
   readOpenAiFiles,
   editOpenAiImage,
   editPrompt,
@@ -66,4 +67,4 @@ export {
   usefulChatModels,
   usefulImageModels,
 } from "./openai";
-export type { ChatContentPart, ChatTurn, GeneratedFile } from "./openai";
+export type { ChatContentPart, ChatTurn, GeneratedFile, GradedPapers } from "./openai";
