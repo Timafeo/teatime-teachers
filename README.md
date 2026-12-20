@@ -34,4 +34,8 @@ Copy `.env.example` to `.env` when a command needs the database URL. Billing sta
 docker compose -f docker-compose.school.yml up -d --build
 ```
 
-The public address is `https://temp.teatimeteachers.com`. `APP_ORIGIN` is that same address, so the login cookie is marked Secure. A published-pages address will be a second port on the app container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.
+The public address is `https://temp.teatimeteachers.com`. `APP_ORIGIN` is that same address, so the login cookie is marked Secure. `DEPLOYMENT_MODE` is `central` on this public copy. A published-pages address will be a second port on the app container when that feature is built. It is not published yet, so this image cannot serve teacher pages on a second origin.
+
+## Local school copy
+
+A school machine needs Docker Desktop, then `setup-local.ps1`. That script finds the LAN address, writes the local settings, and starts the app, updater, and Docker proxy. Setup notes are in `deploy/LOCAL_SETUP.md`. Pushing to `main` still rebuilds the public site, and also publishes `ghcr.io/timafeo/teatime-teachers` for local installations.

@@ -6,6 +6,7 @@
 .env.*
 **/.env
 **/.env.*
+deploy/local.env
 Teatime_To-Go_Latest
 code_snippets_to_study
 specs

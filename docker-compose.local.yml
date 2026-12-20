@@ -1,0 +1,60 @@
+# School LAN copy. The app, updater, and Docker proxy start together.
+# APP_BIND must be the school LAN address. Do not use 0.0.0.0.
+name: teatime-local
+
+services:
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:3.4
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      NETWORKS: 1
+      VOLUMES: 1
+      POST: 1
+      ALLOW_START: 1
+      ALLOW_STOP: 1
+      EXEC: 0
+      AUTH: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  teatime:
+    image: ${TEATIME_IMAGE:-ghcr.io/timafeo/teatime-teachers:main}
+    build: .
+    ports:
+      - "${APP_BIND:?APP_BIND must be the school LAN address}:${APP_PORT:-3000}:3000"
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?APP_ORIGIN is required}
+      BILLING_ENABLED: "false"
+      DEPLOYMENT_MODE: local
+    volumes:
+      - teatime-data:/var/lib/postgresql/data
+      - teatime-secrets:/var/lib/teatime
+    restart: unless-stopped
+
+  updater:
+    build:
+      context: .
+      dockerfile: deploy/updater/Dockerfile
+    depends_on:
+      - docker-proxy
+      - teatime
+    environment:
+      DOCKER_HOST: http://docker-proxy:2375
+      CENTRAL_ORIGIN: ${CENTRAL_ORIGIN:-https://temp.teatimeteachers.com}
+      INSTALLATION_ID: ${INSTALLATION_ID:-}
+      INSTALLATION_CREDENTIAL: ${INSTALLATION_CREDENTIAL:-}
+      GHCR_PULL_TOKEN: ${GHCR_PULL_TOKEN:-}
+      UPDATE_INTERVAL_SECONDS: ${UPDATE_INTERVAL_SECONDS:-900}
+      HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-60}
+      APP_HEALTH_URL: http://teatime:3000/api/health
+      COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-teatime-local}
+    volumes:
+      - updater-ops:/var/lib/teatime-ops
+    restart: unless-stopped
+
+volumes:
+  teatime-data:
+  teatime-secrets:
+  updater-ops:

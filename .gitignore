@@ -6,6 +6,7 @@ build/
 .env
 .env.*
 !.env.example
+deploy/local.env
 *.log
 .DS_Store
 Thumbs.db

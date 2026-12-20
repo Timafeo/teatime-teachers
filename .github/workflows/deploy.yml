@@ -6,16 +6,64 @@ on:
   workflow_dispatch:
 
 jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      sha: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/timafeo/teatime-teachers:${{ github.sha }}
+            ghcr.io/timafeo/teatime-teachers:main
+      - name: Make the package public
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --method PUT \
+            -H "Accept: application/vnd.github+json" \
+            /user/packages/container/teatime-teachers/visibility \
+            -f visibility=public || echo "Package visibility could not be changed from this workflow"
+
   deploy:
+    needs: publish
     runs-on: ubuntu-latest
     steps:
       - name: Update the droplet
         env:
           SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
           HOST: ${{ secrets.DROPLET_HOST }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/droplet
           chmod 600 ~/.ssh/droplet
           ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/droplet "root@${HOST}" \
-            "ufw route allow proto tcp from any to any port 80 && ufw route allow proto tcp from any to any port 443 && cd /root/teatime-teachers && git pull --ff-only origin main && docker compose -f docker-compose.school.yml up -d --build"
+            "ufw route allow proto tcp from any to any port 80 && ufw route allow proto tcp from any to any port 443 && cd /root/teatime-teachers && git pull --ff-only origin main && touch .env && if grep -q '^PUBLISH_TOKEN=' .env; then sed -i 's/^PUBLISH_TOKEN=.*/PUBLISH_TOKEN=${PUBLISH_TOKEN}/' .env; else printf '\nPUBLISH_TOKEN=%s\n' '${PUBLISH_TOKEN}' >> .env; fi && docker compose -f docker-compose.school.yml up -d --build"
+      - name: Record the published digest
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          SHA: ${{ needs.publish.outputs.sha }}
+        run: |
+          if [ -z "$PUBLISH_TOKEN" ] || [ -z "$DIGEST" ]; then
+            echo "PUBLISH_TOKEN or image digest is missing"
+            exit 1
+          fi
+          curl -fsS -X POST "https://temp.teatimeteachers.com/api/installations/published" \
+            -H "Authorization: Bearer ${PUBLISH_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"channel\":\"main\",\"gitSha\":\"${SHA}\",\"imageDigest\":\"${DIGEST}\"}"

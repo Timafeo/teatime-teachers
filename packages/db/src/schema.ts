@@ -337,3 +337,39 @@ export const usageEvents = pgTable("usage_events", {
   status: text("status").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const publishedChannelVersions = pgTable("published_channel_versions", {
+  channel: text("channel").primaryKey(),
+  gitSha: text("git_sha").notNull(),
+  imageDigest: text("image_digest").notNull(),
+  imageRef: text("image_ref").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const localInstallations = pgTable("local_installations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  label: text("label").notNull(),
+  credentialHash: text("credential_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+export const localInstallationReports = pgTable("local_installation_reports", {
+  installationId: uuid("installation_id")
+    .primaryKey()
+    .references(() => localInstallations.id),
+  reportedAt: timestamp("reported_at", { withTimezone: true }).notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  deploymentMode: text("deployment_mode").notNull(),
+  appVersion: text("app_version").notNull(),
+  imageDigest: text("image_digest").notNull(),
+  appHealth: text("app_health").notNull(),
+  updaterHealth: text("updater_health").notNull(),
+  updateAvailable: boolean("update_available").notNull(),
+  updateInProgress: boolean("update_in_progress").notNull(),
+  lastSuccessfulUpdateAt: timestamp("last_successful_update_at", { withTimezone: true }),
+  lastFailedUpdateAt: timestamp("last_failed_update_at", { withTimezone: true }),
+  lastFailedUpdateError: text("last_failed_update_error"),
+  lastSuccessfulHeartbeatAt: timestamp("last_successful_heartbeat_at", { withTimezone: true }),
+});
+

@@ -12,6 +12,8 @@ services:
     environment:
       APP_ORIGIN: https://temp.teatimeteachers.com
       BILLING_ENABLED: "false"
+      DEPLOYMENT_MODE: central
+      PUBLISH_TOKEN: ${PUBLISH_TOKEN:-}
     volumes:
       - teatime-data:/var/lib/postgresql/data
       - teatime-secrets:/var/lib/teatime

@@ -14,7 +14,8 @@ export default async function AdminPage() {
       <p className="eyebrow">Teatime admin</p>
       <h1>Accounts</h1>
       <p>
-        <a href="/admin/audit">Audit trail</a> · <a href="/admin/tools">Organizational tools</a>
+        <a href="/admin/audit">Audit trail</a> · <a href="/admin/tools">Organizational tools</a> ·{" "}
+        <a href="/admin/installations">Local installations</a>
       </p>
       <ul className="stack">
         {accounts.map((account) => (
