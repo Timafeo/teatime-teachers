@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { promisify } from "node:util";
 
 type AppHealth = "healthy" | "unhealthy" | "unreachable";
 type UpdaterHealth = "healthy" | "unhealthy";
@@ -23,7 +21,6 @@ type Channel = {
   imageRef: string;
 };
 
-const execFileAsync = promisify(execFile);
 const STATE_PATH = "/var/lib/teatime-ops/state.json";
 const IMAGE_NAME = "ghcr.io/timafeo/teatime-teachers";
 const GIT_REMOTE = process.env.GIT_REMOTE ?? "https://github.com/Timafeo/teatime-teachers.git";
@@ -207,8 +204,16 @@ async function fetchChannel(): Promise<Channel | null> {
 
 async function fetchGithubMain(): Promise<Channel | null> {
   try {
-    const { stdout } = await execFileAsync("git", ["ls-remote", GIT_REMOTE, "refs/heads/main"], { timeout: 20000 });
-    const gitSha = stdout.trim().split(/\s+/)[0] ?? "";
+    const response = await fetch(`${GIT_REMOTE}/info/refs?service=git-upload-pack`, {
+      headers: { "User-Agent": "teatime-local-updater" },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) {
+      log(`Public git version check failed: ${response.status}`);
+      return null;
+    }
+    const text = await response.text();
+    const gitSha = text.match(/([a-f0-9]{40}) refs\/heads\/main/)?.[1] ?? "";
     if (!/^[a-f0-9]{40}$/.test(gitSha)) {
       log("Public git main did not return a commit SHA");
       return null;
