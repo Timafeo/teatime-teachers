@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   if (!user || access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
   const form = await request.formData();
   const provider = String(form.get("provider") ?? "");
-  if (provider === "ollama" || !isServiceProvider(provider)) redirect("/school");
+  if (!isServiceProvider(provider)) redirect("/school");
   const ids = await refreshSchoolModels(access.schoolId, provider);
   redirect(ids ? "/school?key=checked" : "/school?key=check-failed");
 }

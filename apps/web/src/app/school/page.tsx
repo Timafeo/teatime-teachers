@@ -4,7 +4,7 @@ import { serviceProviders } from "../../lib/providers";
 import { getCurrentUser } from "../../lib/session";
 import { ensureSchoolToolDefaults } from "../../lib/school-defaults";
 import { describeSchoolServices, readSchoolServices } from "../../lib/school-catalog";
-import { SCHOOL_KEY_NOTICE } from "../../lib/key-copy";
+import { SCHOOL_KEY_NOTICE, SCHOOL_OLLAMA_NOTICE } from "../../lib/key-copy";
 import { managedTools } from "../../lib/tools";
 import { AccessSwitch } from "./access-switch";
 import { domainNotice, SchoolDomainForm } from "./domain-form";
@@ -46,29 +46,46 @@ export default async function SchoolPage({
       {query.member === "removed" ? <p className="notice">That person was removed from the school. Their account still exists.</p> : null}
       {query.tag === "invalid" ? <p className="error">A tag needs a name of 40 characters or fewer.</p> : null}
       <p>{SCHOOL_KEY_NOTICE}</p>
-      {serviceProviders.filter((provider) => provider.baseUrl).map((provider) => {
-        const service = services.find((item) => item.provider === provider.id);
-        return (
-          <section className="card" key={provider.id}>
-            <form action="/api/school/key" method="post">
-              <input type="hidden" name="provider" value={provider.id} />
-              <p>{ready.has(provider.id) ? `${provider.label} is set up.` : `${provider.label} is not set up.`}</p>
-              <label>
-                Replace {provider.label} key
-                <input name="schoolKey" type="password" autoComplete="off" required />
-              </label>
-              <button type="submit">Check and save {provider.label} key</button>
-            </form>
-            {service ? (
-              <form action="/api/school/key/check" method="post">
+      {serviceProviders
+        .filter((provider) => provider.baseUrl || provider.id === "ollama")
+        .map((provider) => {
+          const service = services.find((item) => item.provider === provider.id);
+          const ollama = provider.id === "ollama";
+          return (
+            <section className="card" key={provider.id}>
+              <form action="/api/school/key" method="post">
                 <input type="hidden" name="provider" value={provider.id} />
-                <p>{describeSchoolServices(service)}</p>
-                <button type="submit">Check this key again</button>
+                <p>{ready.has(provider.id) ? `${provider.label} is set up.` : `${provider.label} is not set up.`}</p>
+                {ollama ? (
+                  <>
+                    <label>
+                      IP address
+                      <input name="ollamaHost" placeholder="192.168.1.20" autoComplete="off" required />
+                    </label>
+                    <label>
+                      Port
+                      <input name="ollamaPort" defaultValue="11434" inputMode="numeric" required />
+                    </label>
+                    <p>{SCHOOL_OLLAMA_NOTICE}</p>
+                  </>
+                ) : (
+                  <label>
+                    Replace {provider.label} key
+                    <input name="schoolKey" type="password" autoComplete="off" required />
+                  </label>
+                )}
+                <button type="submit">{ollama ? "Check and save Ollama" : `Check and save ${provider.label} key`}</button>
               </form>
-            ) : null}
-          </section>
-        );
-      })}
+              {service ? (
+                <form action="/api/school/key/check" method="post">
+                  <input type="hidden" name="provider" value={provider.id} />
+                  <p>{describeSchoolServices(service)}</p>
+                  <button type="submit">Check this key again</button>
+                </form>
+              ) : null}
+            </section>
+          );
+        })}
       <form action="/api/school/members" method="post" className="card">
         <input type="hidden" name="intent" value="add" />
         <label>

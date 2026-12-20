@@ -62,6 +62,33 @@ export function ollamaLabel(host: string, port: string) {
   return `Ollama ${host.trim()}:${port.trim()}`;
 }
 
+function isLoopbackHost(host: string) {
+  return host === "127.0.0.1" || host === "0.0.0.0";
+}
+
+/** School Ollama is called from inside Docker, so localhost becomes the host machine. */
+export function ollamaSchoolTarget(host: string, port: string) {
+  const endpoint = ollamaEndpoint(host, port);
+  if (!endpoint) return null;
+  const address = host.trim();
+  const parsed = Number(port.trim());
+  return {
+    endpoint: isLoopbackHost(address) ? `http://host.docker.internal:${parsed}/v1` : endpoint,
+    label: ollamaLabel(host, port),
+  };
+}
+
+export function rewriteOllamaDockerHost(endpoint: string) {
+  try {
+    const url = new URL(endpoint);
+    if (url.hostname === "host.docker.internal") return null;
+    const port = url.port || "11434";
+    return `http://host.docker.internal:${port}/v1`;
+  } catch {
+    return null;
+  }
+}
+
 /** Personal calls use the saved secret as the key, except Ollama, where the secret is the address. */
 export function callTarget(provider: string, opened: string) {
   if (provider === "ollama") return { apiKey: "ollama", baseUrl: opened.replace(/\/$/, "") };

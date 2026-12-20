@@ -56,6 +56,36 @@ function providerBase(provider: string) {
   return null;
 }
 
+function ollamaBase(opened: string) {
+  let url: URL;
+  try {
+    url = new URL(opened.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:") return null;
+  if (url.username || url.password || url.search || url.hash) return null;
+  if (url.pathname !== "/v1" && url.pathname !== "/v1/") return null;
+  const host = url.hostname;
+  const octet = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
+  const ipv4 = new RegExp(`^${octet}\\.${octet}\\.${octet}\\.${octet}$`).test(host);
+  if (host !== "host.docker.internal" && !ipv4) return null;
+  const port = url.port ? Number(url.port) : 80;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return `http://${host}:${port}/v1`;
+}
+
+function providerCall(provider: string, opened: string) {
+  if (provider === "ollama") {
+    const base = ollamaBase(opened);
+    return base ? { key: "ollama", base } : null;
+  }
+  const base = providerBase(provider);
+  return opened && base ? { key: opened, base } : null;
+}
+
+const OLLAMA_TEXT_MODEL = "gemma4:e4b";
+
 type VisionContent = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
 type ProviderMessage = { role: "system" | "user" | "assistant"; content: string | VisionContent[] };
@@ -123,7 +153,7 @@ async function complete(
   schema?: unknown,
 ) {
   const payload: Record<string, unknown> = { model, stream: false, messages };
-  if (schemaName && schema && typeof schema === "object") {
+  if (schemaName && schema && typeof schema === "object" && !base.startsWith("http://")) {
     payload.response_format = {
       type: "json_schema",
       json_schema: { name: schemaName, strict: true, schema },
@@ -187,7 +217,10 @@ async function streamComplete(key: string, model: string, base: string, messages
   response.end();
 }
 
-function pickTextModel(ids: string[]) {
+function pickTextModel(ids: string[], provider = "") {
+  if (provider === "ollama") {
+    return ids.includes(OLLAMA_TEXT_MODEL) ? OLLAMA_TEXT_MODEL : ids.find((id) => !/embed/i.test(id)) ?? OLLAMA_TEXT_MODEL;
+  }
   const usable = ids.filter((id) => {
     const name = id.toLowerCase();
     if (/embed|whisper|tts|audio|realtime|image|moderation|dall-e|transcribe/.test(name)) return false;
@@ -587,11 +620,13 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (request.url === "/check" && request.method === "POST") {
-      const key = typeof body.key === "string" ? body.key.trim() : "";
-      const base = providerBase(String(body.provider ?? ""));
-      const ids = key && base ? await modelIds(key, base) : null;
-      const model = ids ? pickTextModel(ids) : "";
-      const result = model && base ? await complete(key, model, base, [{ role: "user", content: "Reply with only the word ready." }]) : null;
+      const opened = typeof body.key === "string" ? body.key.trim() : "";
+      const provider = String(body.provider ?? "");
+      const target = providerCall(provider, opened);
+      const ids = target ? await modelIds(target.key, target.base) : null;
+      const model = target ? pickTextModel(ids ?? [], provider) : "";
+      const result =
+        target && model ? await complete(target.key, model, target.base, [{ role: "user", content: "Reply with only the word ready." }]) : null;
       send(response, 200, { ok: Boolean(result) });
       return;
     }
@@ -605,41 +640,46 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (request.url === "/models" && request.method === "POST") {
-      const key = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
-      const base = providerBase(String(body.provider ?? "openai"));
-      const ids = key && base ? await modelIds(key, base) : null;
-      if (!ids) {
-        send(response, 502, { ok: false });
+      const opened = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
+      const provider = String(body.provider ?? "openai");
+      const target = opened ? providerCall(provider, opened) : null;
+      const ids = target ? await modelIds(target.key, target.base) : null;
+      if (ids?.length) {
+        send(response, 200, { ids });
         return;
       }
-      send(response, 200, { ids });
+      if (provider === "ollama" && target && ids) {
+        send(response, 200, { ids: [OLLAMA_TEXT_MODEL] });
+        return;
+      }
+      send(response, 502, { ok: false });
       return;
     }
     if (request.url === "/stream" && request.method === "POST") {
-      const key = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
-      const base = providerBase(String(body.provider ?? "openai"));
+      const opened = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
+      const target = opened ? providerCall(String(body.provider ?? "openai"), opened) : null;
       const model = typeof body.model === "string" ? body.model : "";
       const prompt = typeof body.prompt === "string" ? body.prompt : "";
       const images = postedImages(body);
       const messages = images ? attachImages(readMessages(body, prompt), images) : null;
-      if (!key || !base || !model || !messages || messages.length === 0) {
+      if (!target || !model || !messages || messages.length === 0) {
         send(response, 400, { ok: false });
         return;
       }
-      await streamComplete(key, model, base, messages, response);
+      await streamComplete(target.key, model, target.base, messages, response);
       return;
     }
     if (request.url === "/complete" && request.method === "POST") {
-      const key = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
-      const base = providerBase(String(body.provider ?? "openai"));
+      const opened = open(String(body.ciphertext ?? ""), String(body.nonce ?? ""));
+      const target = opened ? providerCall(String(body.provider ?? "openai"), opened) : null;
       const model = typeof body.model === "string" ? body.model : "";
       const prompt = typeof body.prompt === "string" ? body.prompt : "";
       const images = postedImages(body);
       const messages = images ? attachImages(readMessages(body, prompt), images) : null;
       const schemaName = typeof body.schemaName === "string" ? body.schemaName.slice(0, 40) : "";
       const result =
-        key && base && model && messages && messages.length > 0
-          ? await complete(key, model, base, messages, schemaName, body.schema)
+        target && model && messages && messages.length > 0
+          ? await complete(target.key, model, target.base, messages, schemaName, body.schema)
           : null;
       if (!result) {
         send(response, 502, { ok: false });

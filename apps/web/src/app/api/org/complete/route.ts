@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   if (!provider) return NextResponse.json({ error: "That key is not available." }, { status: 400 });
   const images = postedImages(body.images);
   if (images === "invalid") return NextResponse.json({ error: "That request could not be sent." }, { status: 400 });
-  if (images !== "absent" && provider !== "openai") {
+  if (images !== "absent" && provider !== "openai" && provider !== "ollama") {
     return NextResponse.json({ error: "Pictures and files need an OpenAI key." }, { status: 400 });
   }
   const countStreak = body.countStreak !== false;
