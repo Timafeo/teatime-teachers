@@ -27,9 +27,13 @@ function linesFor(items: SheetItem[], depth: number): string[] {
   const pad = "  ".repeat(depth);
   const lines: string[] = [];
   for (const item of items) {
+    if (item.sub_questions?.length) {
+      lines.push(`${pad}${item.question}`);
+      lines.push(...linesFor(item.sub_questions, depth + 1));
+      continue;
+    }
     lines.push(`${pad}${item.question} — ${markText(item.score ?? 0)} / ${markText(item.max_score)}`);
     lines.push(`${pad}${item.justification}`);
-    if (item.sub_questions?.length) lines.push(...linesFor(item.sub_questions, depth + 1));
   }
   return lines;
 }
@@ -118,7 +122,15 @@ export function gradingDocument(sheet: Sheet) {
   ]);
 }
 
-export function downloadGradingDocument(sheet: Sheet) {
+export function gradingPreview(sheet: Sheet) {
+  const lines = linesFor(sheet.questions, 0);
+  const awarded = leafTotal(sheet.questions, "score");
+  const maximum = leafTotal(sheet.questions, "max_score");
+  lines.push(`Total: ${markText(awarded)} / ${markText(maximum)}`);
+  return lines.join("\n");
+}
+
+export function downloadGradingDocument(sheet: Sheet, filename: string) {
   const bytes = gradingDocument(sheet);
   const blob = new Blob([bytes], {
     type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -126,7 +138,9 @@ export function downloadGradingDocument(sheet: Sheet) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "ai-powered-grading.docx";
+  link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }

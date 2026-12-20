@@ -680,7 +680,7 @@ export async function gradeOpenAiPapers(options: {
         "Use the code interpreter to read the uploaded files.",
         `These files are already in the container: ${attached.map((file) => file.filename).join(", ")}. Use their exact bytes.`,
         "Do not create a new file.",
-        "Return only the JSON object requested. Do not add any other text.",
+        "Return the requested JSON. Do not wrap it in a markdown code block.",
       ].join(" "),
       input: options.prompt.slice(0, 100_000),
       tools: [{ type: "code_interpreter", container }],

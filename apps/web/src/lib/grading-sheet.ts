@@ -27,19 +27,6 @@ function readItem(value: unknown, blank: boolean, depth: number, state: { nodes:
   if (typeof question !== "string" || question.length < 1 || question.length > 200) return null;
   const maxScore = value.max_score;
   if (!finite(maxScore) || maxScore <= 0 || maxScore > 1000) return null;
-  let score: number | null;
-  let justification: string;
-  if (blank) {
-    if (value.score !== null || value.justification !== "") return null;
-    score = null;
-    justification = "";
-  } else {
-    if (!finite(value.score) || value.score < 0 || value.score > maxScore) return null;
-    if (typeof value.justification !== "string") return null;
-    justification = value.justification.trim();
-    if (justification.length < 1 || justification.length > 2000) return null;
-    score = value.score;
-  }
   let parts: SheetItem[] | undefined;
   if ("sub_questions" in value) {
     if (!Array.isArray(value.sub_questions)) return null;
@@ -50,6 +37,23 @@ function readItem(value: unknown, blank: boolean, depth: number, state: { nodes:
       parts.push(item);
     }
     if (parts.length === 0) parts = undefined;
+  }
+  let score: number | null;
+  let justification: string;
+  if (parts) {
+    score = null;
+    justification = "";
+  } else if (blank) {
+    const unmarked = (value.score === undefined || value.score === null) && (value.justification === undefined || value.justification === "");
+    if (!unmarked) return null;
+    score = null;
+    justification = "";
+  } else {
+    if (!finite(value.score) || value.score < 0 || value.score > maxScore) return null;
+    if (typeof value.justification !== "string") return null;
+    justification = value.justification.trim();
+    if (justification.length < 1 || justification.length > 2000) return null;
+    score = value.score;
   }
   const item: SheetItem = { question, max_score: maxScore, score, justification };
   if (parts) item.sub_questions = parts;
@@ -114,6 +118,17 @@ export function itemPaths(items: SheetItem[], prefix = ""): string[] {
   return paths;
 }
 
+/** Headings such as "1" and "(a)" group parts. Only a part with no further parts is marked. */
+export function gradedPaths(items: SheetItem[], prefix = ""): string[] {
+  const paths: string[] = [];
+  items.forEach((item, index) => {
+    const path = prefix ? `${prefix}/${index}` : String(index);
+    if (item.sub_questions?.length) paths.push(...gradedPaths(item.sub_questions, path));
+    else paths.push(path);
+  });
+  return paths;
+}
+
 export function itemAt(sheet: Sheet, path: string) {
   const indexes = path.split("/").map(Number);
   let items = sheet.questions;
@@ -139,32 +154,46 @@ export function leafTotal(items: SheetItem[], field: "score" | "max_score"): num
   return total;
 }
 
-export function chosenPass(path: string, passes: Sheet[], choices: Record<string, number>) {
+export type MarkChoice =
+  | { source: "pass"; index: number }
+  | { source: "written"; score: number; justification: string };
+
+export function pathsThatDiffer(blank: Sheet, passes: Sheet[]) {
+  return gradedPaths(blank.questions).filter((path) => {
+    const scores = passes.map((pass) => itemAt(pass, path)?.score ?? null);
+    return !scoresAgree(scores);
+  });
+}
+
+export function markForPath(path: string, passes: Sheet[], choice: MarkChoice | undefined) {
+  const item = itemAt(passes[0] ?? { questions: [] }, path);
   const scores = passes.map((pass) => itemAt(pass, path)?.score ?? null);
-  if (scores.some((score) => score === null)) return null;
-  if (scoresAgree(scores)) return 0;
-  const choice = choices[path];
-  if (!Number.isInteger(choice) || choice < 0 || choice >= passes.length) return null;
-  return choice;
+  if (!item || scores.some((score) => score === null)) return null;
+  if (choice?.source === "written") {
+    const note = choice.justification.trim();
+    if (!finite(choice.score) || choice.score < 0 || choice.score > item.max_score) return null;
+    if (note.length < 1 || note.length > 2000) return null;
+    return { score: choice.score, justification: note };
+  }
+  if (scoresAgree(scores)) {
+    const source = itemAt(passes[0], path);
+    if (!source || source.score === null) return null;
+    return { score: source.score, justification: source.justification };
+  }
+  if (!choice || choice.source !== "pass" || !Number.isInteger(choice.index) || choice.index < 0 || choice.index >= passes.length) return null;
+  const source = itemAt(passes[choice.index], path);
+  if (!source || source.score === null) return null;
+  return { score: source.score, justification: source.justification };
 }
 
-export function selectionReady(blank: Sheet, passes: Sheet[], choices: Record<string, number>) {
+export function selectionReady(blank: Sheet, passes: Sheet[], choices: Record<string, MarkChoice>) {
   if (passes.length < 1) return false;
-  return itemPaths(blank.questions).every((path) => chosenPass(path, passes, choices) !== null);
+  return gradedPaths(blank.questions).every((path) => markForPath(path, passes, choices[path]) !== null);
 }
 
-function projectItem(item: SheetItem, path: string, passes: Sheet[], choices: Record<string, number>): SheetItem | null {
-  const pick = chosenPass(path, passes, choices);
-  if (pick === null) return null;
-  const source = itemAt(passes[pick], path);
-  if (!source) return null;
-  const next: SheetItem = {
-    question: item.question,
-    max_score: item.max_score,
-    score: source.score,
-    justification: source.justification,
-  };
+function projectItem(item: SheetItem, path: string, passes: Sheet[], choices: Record<string, MarkChoice>): SheetItem | null {
   if (item.sub_questions?.length) {
+    const next: SheetItem = { question: item.question, max_score: item.max_score, score: null, justification: "" };
     const parts: SheetItem[] = [];
     for (const [index, child] of item.sub_questions.entries()) {
       const projected = projectItem(child, `${path}/${index}`, passes, choices);
@@ -172,11 +201,19 @@ function projectItem(item: SheetItem, path: string, passes: Sheet[], choices: Re
       parts.push(projected);
     }
     next.sub_questions = parts;
+    return next;
   }
-  return next;
+  const picked = markForPath(path, passes, choices[path]);
+  if (!picked) return null;
+  return {
+    question: item.question,
+    max_score: item.max_score,
+    score: picked.score,
+    justification: picked.justification,
+  };
 }
 
-export function selectedSheet(blank: Sheet, passes: Sheet[], choices: Record<string, number>): Sheet | null {
+export function selectedSheet(blank: Sheet, passes: Sheet[], choices: Record<string, MarkChoice>): Sheet | null {
   const questions: SheetItem[] = [];
   for (const [index, item] of blank.questions.entries()) {
     const projected = projectItem(item, String(index), passes, choices);
@@ -187,14 +224,14 @@ export function selectedSheet(blank: Sheet, passes: Sheet[], choices: Record<str
 }
 
 export function pdfProblem(dataUrl: string) {
-  if (!dataUrl.startsWith("data:application/pdf")) return "That file needs to be a PDF.";
   const comma = dataUrl.indexOf(",");
-  if (comma < 0) return "That file needs to be a PDF.";
+  if (!dataUrl.startsWith("data:") || comma < 0) return "That file needs to be a PDF.";
   if (dataUrl.length > 8_000_000) return "That file is too large to keep.";
   try {
-    const bytes = atob(dataUrl.slice(comma + 1)).length;
-    if (bytes < 1) return "That file is empty.";
-    if (bytes > 5_500_000) return "That file is too large to keep.";
+    const binary = atob(dataUrl.slice(comma + 1));
+    if (binary.length < 1) return "That file is empty.";
+    if (binary.length > 5_500_000) return "That file is too large to keep.";
+    if (!binary.startsWith("%PDF")) return "That file needs to be a PDF.";
   } catch {
     return "That file needs to be a PDF.";
   }

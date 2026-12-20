@@ -379,6 +379,18 @@ button.quiet {
   font-size: 1.4rem;
 }
 
+.modal label {
+  display: block;
+  margin: 0.8rem 0 1rem;
+}
+
+.modal input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.35rem;
+  font-size: 1rem;
+}
+
 .area {
   margin-top: 2.4rem;
 }
@@ -2541,4 +2553,33 @@ body.tool-work-lock {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.grading-review {
+  width: min(720px, 100%);
+  text-align: left;
+}
+
+.grading-review h2 {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 1.15rem;
+}
+
+.grading-review .grading-choices {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.grading-review .grading-choices label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.35rem 0;
+}
+
+.tool-page > .tool-go,
+.grading-review .tool-go {
+  width: min(45vw, 100%);
+  margin-top: 12px;
 }

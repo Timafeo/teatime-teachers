@@ -1,4 +1,4 @@
-import type { Sheet } from "./grading-sheet";
+import { blankSheetFromValue, type MarkChoice, type Sheet } from "./grading-sheet";
 
 export type GradingFile = { filename: string; dataUrl: string };
 
@@ -6,12 +6,13 @@ export type KeptPass = { sheet: Sheet; model: string };
 
 export type GradingVisit = {
   userId: string;
-  markScheme: GradingFile | null;
+  schemeHash: string | null;
+  workHash: string | null;
   sheet: Sheet | null;
-  student: GradingFile | null;
   passCount: number;
   passes: KeptPass[];
-  choices: Record<string, number>;
+  choices: Record<string, MarkChoice>;
+  schemeReading: string | null;
 };
 
 const databaseName = "teatime-grading";
@@ -52,6 +53,48 @@ export async function clearGradingVisit() {
   database.close();
 }
 
+function asChoice(value: unknown): MarkChoice | null {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return { source: "pass", index: value };
+  if (!value || typeof value !== "object") return null;
+  const row = value as MarkChoice;
+  if (row.source === "pass" && Number.isInteger(row.index) && row.index >= 0) return { source: "pass", index: row.index };
+  if (row.source === "written" && typeof row.score === "number" && typeof row.justification === "string") {
+    return { source: "written", score: row.score, justification: row.justification };
+  }
+  return null;
+}
+
+export function normalizeVisit(stored: unknown, userId: string): GradingVisit | null {
+  if (!stored || typeof stored !== "object") return null;
+  const row = stored as Record<string, unknown>;
+  if (row.userId !== userId) return null;
+  const sheet = blankSheetFromValue(row.sheet);
+  const passes = Array.isArray(row.passes)
+    ? row.passes.filter((item): item is KeptPass => {
+        if (!item || typeof item !== "object") return false;
+        const pass = item as KeptPass;
+        return typeof pass.model === "string" && Boolean(pass.sheet) && Array.isArray(pass.sheet.questions);
+      })
+    : [];
+  const choices: Record<string, MarkChoice> = {};
+  if (row.choices && typeof row.choices === "object") {
+    for (const [path, value] of Object.entries(row.choices as Record<string, unknown>)) {
+      const choice = asChoice(value);
+      if (choice) choices[path] = choice;
+    }
+  }
+  return {
+    userId,
+    schemeHash: typeof row.schemeHash === "string" ? row.schemeHash : null,
+    workHash: typeof row.workHash === "string" ? row.workHash : null,
+    sheet,
+    passCount: typeof row.passCount === "number" && row.passCount >= 1 && row.passCount <= 5 ? row.passCount : 3,
+    passes,
+    choices,
+    schemeReading: typeof row.schemeReading === "string" && row.schemeReading.length <= 500_000 ? row.schemeReading : null,
+  };
+}
+
 export async function loadGradingVisit(userId: string): Promise<GradingVisit | null> {
   const marker = sessionStorage.getItem(markerKey);
   if (marker !== userId) {
@@ -67,8 +110,7 @@ export async function loadGradingVisit(userId: string): Promise<GradingVisit | n
     request.onerror = () => reject(request.error);
   });
   database.close();
-  if (!stored || stored.userId !== userId) return null;
-  return stored;
+  return normalizeVisit(stored, userId);
 }
 
 export async function saveGradingVisit(visit: GradingVisit) {

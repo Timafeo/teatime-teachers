@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  foreignKey,
   integer,
   jsonb,
   pgEnum,
@@ -328,7 +329,7 @@ export const usageEvents = pgTable("usage_events", {
     .notNull()
     .references(() => users.id),
   organizationId: uuid("organization_id").references(() => organizations.id),
-  connectionId: uuid("connection_id").references(() => connections.id),
+  connectionId: uuid("connection_id").references(() => connections.id, { onDelete: "set null" }),
   toolId: text("tool_id"),
   provider: text("provider").notNull(),
   model: text("model"),
@@ -337,6 +338,41 @@ export const usageEvents = pgTable("usage_events", {
   status: text("status").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const gradingSchemes = pgTable(
+  "grading_schemes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    schemeHash: text("scheme_hash").notNull(),
+    sheet: jsonb("sheet").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.schemeHash] })],
+);
+
+export const gradingRuns = pgTable(
+  "grading_runs",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    schemeHash: text("scheme_hash").notNull(),
+    workHash: text("work_hash").notNull(),
+    passes: jsonb("passes").notNull(),
+    choices: jsonb("choices").notNull(),
+    passCount: integer("pass_count").notNull().default(3),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.schemeHash, table.workHash] }),
+    foreignKey({
+      columns: [table.userId, table.schemeHash],
+      foreignColumns: [gradingSchemes.userId, gradingSchemes.schemeHash],
+    }),
+  ],
+);
 
 export const publishedChannelVersions = pgTable("published_channel_versions", {
   channel: text("channel").primaryKey(),
