@@ -148,7 +148,9 @@ for ($i = 0; $i -lt 40; $i++) {
   try {
     $health = Invoke-WebRequest -Uri $healthUrl -UseBasicParsing -TimeoutSec 5
     if ($health.StatusCode -eq 200) {
-      Write-Step "Ready: $($envInfo.Origin)"
+      Write-Step "Ready on this computer: http://localhost:$($envInfo.Port)"
+      Write-Step "Ready on the LAN: $($envInfo.Origin)"
+      Write-Step "Save keys at http://localhost:$($envInfo.Port) . Chrome will not lock a key on the LAN HTTP address."
       exit 0
     }
   } catch {

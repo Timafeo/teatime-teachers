@@ -46,7 +46,7 @@ function base64UrlToBytes(value: string) {
 
 function requireWebCrypto() {
   if (!crypto.subtle) {
-    throw new Error("Saving a key needs HTTPS. This address is plain HTTP, so the browser will not create the key lock.");
+    throw new Error("Saving a key needs a trusted address. Open this copy as http://localhost:3000 . Chrome will not lock a key on a LAN HTTP address.");
   }
 }
 

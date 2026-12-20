@@ -23,6 +23,7 @@ services:
     image: ${TEATIME_IMAGE:-ghcr.io/timafeo/teatime-teachers:main}
     build: .
     ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
       - "${APP_BIND:?APP_BIND must be the school LAN address}:${APP_PORT:-3000}:3000"
     environment:
       APP_ORIGIN: ${APP_ORIGIN:?APP_ORIGIN is required}

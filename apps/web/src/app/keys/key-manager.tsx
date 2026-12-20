@@ -190,7 +190,7 @@ export function KeyManager({
                         Port
                         <input value={ollamaPort} onChange={(event) => setOllamaPort(event.target.value)} inputMode="numeric" required />
                       </label>
-                      <p>This browser calls that computer directly. Ollama must be running there, with gemma4:e4b installed, and it must accept requests from this browser.</p>
+                      <p>This browser calls that computer directly. Ollama must be running there, with gemma4:e4b installed, and it must accept requests from this browser. On a local school copy, save this from http://localhost:3000 . Chrome will not lock a key on the LAN HTTP address.</p>
                     </>
                   ) : (
                     <label>

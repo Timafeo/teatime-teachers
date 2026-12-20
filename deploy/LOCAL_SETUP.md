@@ -13,6 +13,8 @@ powershell -ExecutionPolicy Bypass -File .\setup-local.ps1
 
 The script finds this machine’s LAN address, writes `deploy/local.env`, starts the app, updater, and Docker proxy, and prints the teacher URL.
 
+Save keys at `http://localhost:3000`. Chrome will not lock a key on the LAN HTTP address. Teachers on other computers can still open the LAN URL after a key is saved on this machine.
+
 If the repository is not already on the machine, the same script can download it first.
 
 ## What stays automatic
