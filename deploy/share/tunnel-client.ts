@@ -35,7 +35,7 @@ function hopHeaders(headers: Record<string, string>) {
   const next: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
     const lower = key.toLowerCase();
-    if (["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade", "host"].includes(lower)) {
+    if (["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade", "host", "accept-encoding"].includes(lower)) {
       continue;
     }
     next[key] = value;
@@ -57,7 +57,8 @@ async function forward(request: TunnelRequest): Promise<TunnelResponse> {
   });
   const headers: Record<string, string> = {};
   response.headers.forEach((value, key) => {
-    if (key.toLowerCase() === "transfer-encoding") return;
+    const lower = key.toLowerCase();
+    if (lower === "transfer-encoding" || lower === "content-encoding" || lower === "content-length") return;
     headers[key] = value;
   });
   const body = Buffer.from(await response.arrayBuffer()).toString("base64");

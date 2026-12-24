@@ -139,6 +139,8 @@ async function handleVisitor(req: IncomingMessage, res: ServerResponse) {
   });
   const headers = { ...result.headers };
   delete headers["transfer-encoding"];
+  delete headers["content-encoding"];
+  delete headers["content-length"];
   res.writeHead(result.status, headers);
   res.end(Buffer.from(result.body, "base64"));
   logShare("gateway", `Forwarded ${result.status}`);
