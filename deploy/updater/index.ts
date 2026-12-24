@@ -186,10 +186,10 @@ async function recreateApp(imageRef: string) {
 }
 
 async function fetchChannel(): Promise<Channel | null> {
-  const origin = process.env.CENTRAL_ORIGIN ?? "";
+  const origin = process.env.CENTRAL_ORIGIN ?? "https://test.teatimeteachers.com";
   const id = process.env.INSTALLATION_ID ?? "";
   const credential = process.env.INSTALLATION_CREDENTIAL ?? "";
-  if (!origin || !id || !credential) return null;
+  if (!id || !credential) return null;
   const response = await fetch(`${origin.replace(/\/$/, "")}/api/installations/channel`, {
     headers: {
       Authorization: `Bearer ${credential}`,
@@ -310,10 +310,10 @@ async function runUpdate(state: OpsState) {
 }
 
 async function sendHeartbeat(state: OpsState, updaterHealth: UpdaterHealth) {
-  const origin = process.env.CENTRAL_ORIGIN ?? "";
+  const origin = process.env.CENTRAL_ORIGIN ?? "https://test.teatimeteachers.com";
   const id = process.env.INSTALLATION_ID ?? "";
   const credential = process.env.INSTALLATION_CREDENTIAL ?? "";
-  if (!origin || !id || !credential) return state;
+  if (!id || !credential) return state;
   const appHealth = await probeHealth();
   let latestSha = "";
   try {

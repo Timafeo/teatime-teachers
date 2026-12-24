@@ -29,6 +29,7 @@ export default async function InstallationsPage({
       <p>
         <a href="/admin">Accounts</a>
       </p>
+      <p>A local school copy enrolls itself on first contact and then reports health and version here.</p>
       {params.error ? <p className="notice">That installation could not be registered.</p> : null}
       <form action="/api/admin/installations" method="post" className="card">
         <label>

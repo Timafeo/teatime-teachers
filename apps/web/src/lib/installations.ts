@@ -96,6 +96,16 @@ export async function createInstallation(label: string) {
   return { installation: row, credential };
 }
 
+const ENROLL_KEYS = new Set(["label", "deploymentMode"]);
+
+export function parseEnroll(body: Record<string, unknown>) {
+  if (Object.keys(body).some((key) => !ENROLL_KEYS.has(key))) return null;
+  if (body.deploymentMode !== "local") return null;
+  const label = String(body.label ?? "").replace(/\s+/g, " ").trim();
+  if (label.length < 1 || label.length > 80) return null;
+  return { label };
+}
+
 export async function listInstallationStatus() {
   const channel = await currentChannel();
   const installations = await getDb().select().from(localInstallations).orderBy(desc(localInstallations.createdAt));
@@ -105,7 +115,11 @@ export async function listInstallationStatus() {
   return installations.map((installation) => {
     const report = byId.get(installation.id) ?? null;
     const recent = Boolean(report && now - report.receivedAt.getTime() <= MISSED_REPORT_MS);
-    const current = Boolean(report && channel && report.imageDigest === channel.imageDigest);
+    const current = Boolean(
+      report &&
+        channel &&
+        (report.imageDigest === channel.imageDigest || (validSha(report.appVersion) && report.appVersion === channel.gitSha)),
+    );
     const failedNewer = Boolean(
       report?.lastFailedUpdateAt &&
         (!report.lastSuccessfulUpdateAt || report.lastFailedUpdateAt > report.lastSuccessfulUpdateAt),

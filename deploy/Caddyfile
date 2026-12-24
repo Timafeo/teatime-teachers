@@ -1,3 +1,3 @@
-temp.teatimeteachers.com {
+test.teatimeteachers.com, temp.teatimeteachers.com {
 	reverse_proxy teatime:3000
 }

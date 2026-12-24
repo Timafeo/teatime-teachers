@@ -26,6 +26,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            TEATIME_GIT_SHA=${{ github.sha }}
           tags: |
             ghcr.io/timafeo/teatime-teachers:${{ github.sha }}
             ghcr.io/timafeo/teatime-teachers:main
@@ -52,7 +54,7 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/droplet
           chmod 600 ~/.ssh/droplet
           ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/droplet "root@${HOST}" \
-            "ufw route allow proto tcp from any to any port 80 && ufw route allow proto tcp from any to any port 443 && cd /root/teatime-teachers && git pull --ff-only origin main && touch .env && if grep -q '^PUBLISH_TOKEN=' .env; then sed -i 's/^PUBLISH_TOKEN=.*/PUBLISH_TOKEN=${PUBLISH_TOKEN}/' .env; else printf '\nPUBLISH_TOKEN=%s\n' '${PUBLISH_TOKEN}' >> .env; fi && docker compose -f docker-compose.school.yml up -d --build"
+            "ufw route allow proto tcp from any to any port 80 && ufw route allow proto tcp from any to any port 443 && cd /root/teatime-teachers && git pull --ff-only origin main && touch .env && if grep -q '^PUBLISH_TOKEN=' .env; then sed -i 's/^PUBLISH_TOKEN=.*/PUBLISH_TOKEN=${PUBLISH_TOKEN}/' .env; else printf '\nPUBLISH_TOKEN=%s\n' '${PUBLISH_TOKEN}' >> .env; fi && docker compose -f docker-compose.school.yml up -d --build && docker compose -f docker-compose.school.yml up -d --force-recreate caddy"
       - name: Record the published digest
         env:
           PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
@@ -63,7 +65,14 @@ jobs:
             echo "PUBLISH_TOKEN or image digest is missing"
             exit 1
           fi
-          curl -fsS -X POST "https://temp.teatimeteachers.com/api/installations/published" \
+          origin="https://test.teatimeteachers.com"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS "$origin/api/health" >/dev/null; then
+              break
+            fi
+            sleep 3
+          done
+          curl -fsS -X POST "$origin/api/installations/published" \
             -H "Authorization: Bearer ${PUBLISH_TOKEN}" \
             -H "Content-Type: application/json" \
             -d "{\"channel\":\"main\",\"gitSha\":\"${SHA}\",\"imageDigest\":\"${DIGEST}\"}"

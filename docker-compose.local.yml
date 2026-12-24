@@ -45,7 +45,7 @@ services:
       - teatime
     environment:
       DOCKER_HOST: http://docker-proxy:2375
-      CENTRAL_ORIGIN: ${CENTRAL_ORIGIN:-https://temp.teatimeteachers.com}
+      CENTRAL_ORIGIN: ${CENTRAL_ORIGIN:-https://test.teatimeteachers.com}
       INSTALLATION_ID: ${INSTALLATION_ID:-}
       INSTALLATION_CREDENTIAL: ${INSTALLATION_CREDENTIAL:-}
       GHCR_PULL_TOKEN: ${GHCR_PULL_TOKEN:-}

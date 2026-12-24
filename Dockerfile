@@ -19,8 +19,10 @@ COPY --from=build /app/apps/web/public /opt/teatime/web/apps/web/public
 COPY --from=build /app/apps/egress /opt/teatime/egress
 COPY --from=build /app/node_modules/ws /opt/teatime/egress/node_modules/ws
 COPY packages/db/sql /sql
+COPY deploy/reporter /opt/teatime/reporter
 COPY deploy/entrypoint.sh /entrypoint.sh
-RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
+ARG TEATIME_GIT_SHA=unknown
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh && printf '%s' "$TEATIME_GIT_SHA" > /opt/teatime/version
 
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s \

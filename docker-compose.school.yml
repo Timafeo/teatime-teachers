@@ -10,7 +10,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      APP_ORIGIN: https://temp.teatimeteachers.com
+      APP_ORIGIN: https://test.teatimeteachers.com
       BILLING_ENABLED: "false"
       DEPLOYMENT_MODE: central
       PUBLISH_TOKEN: ${PUBLISH_TOKEN:-}

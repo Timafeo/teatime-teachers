@@ -92,7 +92,16 @@ export PORT=3000
 node server.js &
 web_pid=$!
 
+reporter_pid=""
+if [ "${DEPLOYMENT_MODE:-}" = "local" ]; then
+  node --experimental-strip-types /opt/teatime/reporter/index.ts &
+  reporter_pid=$!
+fi
+
 stop_all() {
+  if [ -n "${reporter_pid:-}" ]; then
+    kill "$reporter_pid" >/dev/null 2>&1 || true
+  fi
   kill "$web_pid" "$egress_pid" >/dev/null 2>&1 || true
   su postgres -c "$PGBIN/pg_ctl -D $PGDATA -w -m fast stop" >/dev/null 2>&1 || true
 }
