@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const CREDENTIAL_PATH = "/var/lib/teatime/installation.json";
 const VERSION_PATH = "/opt/teatime/version";
-const origin = (process.env.CENTRAL_ORIGIN || "https://test.teatimeteachers.com").replace(/\/$/, "");
+const origin = (process.env.CENTRAL_ORIGIN || "https://temp.teatimeteachers.com").replace(/\/$/, "");
 const intervalMs = Number(process.env.HEARTBEAT_INTERVAL_SECONDS ?? "60") * 1000;
 const label = (process.env.APP_ORIGIN || "Local school").replace(/\s+/g, " ").trim().slice(0, 80) || "Local school";
 

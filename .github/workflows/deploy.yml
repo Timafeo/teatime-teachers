@@ -65,7 +65,7 @@ jobs:
             echo "PUBLISH_TOKEN or image digest is missing"
             exit 1
           fi
-          origin="https://test.teatimeteachers.com"
+          origin="https://temp.teatimeteachers.com"
           for i in 1 2 3 4 5 6 7 8 9 10; do
             if curl -fsS "$origin/api/health" >/dev/null; then
               break

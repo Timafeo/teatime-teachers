@@ -186,7 +186,7 @@ async function recreateApp(imageRef: string) {
 }
 
 async function fetchChannel(): Promise<Channel | null> {
-  const origin = process.env.CENTRAL_ORIGIN ?? "https://test.teatimeteachers.com";
+  const origin = process.env.CENTRAL_ORIGIN ?? "https://temp.teatimeteachers.com";
   const id = process.env.INSTALLATION_ID ?? "";
   const credential = process.env.INSTALLATION_CREDENTIAL ?? "";
   if (!id || !credential) return null;
@@ -310,7 +310,7 @@ async function runUpdate(state: OpsState) {
 }
 
 async function sendHeartbeat(state: OpsState, updaterHealth: UpdaterHealth) {
-  const origin = process.env.CENTRAL_ORIGIN ?? "https://test.teatimeteachers.com";
+  const origin = process.env.CENTRAL_ORIGIN ?? "https://temp.teatimeteachers.com";
   const id = process.env.INSTALLATION_ID ?? "";
   const credential = process.env.INSTALLATION_CREDENTIAL ?? "";
   if (!id || !credential) return state;

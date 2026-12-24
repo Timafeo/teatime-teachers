@@ -109,7 +109,7 @@ function Write-LocalEnv($root, $lanAddress) {
     "APP_ORIGIN=$origin"
     "INSTALLATION_ID=$($existing['INSTALLATION_ID'])"
     "INSTALLATION_CREDENTIAL=$($existing['INSTALLATION_CREDENTIAL'])"
-    "CENTRAL_ORIGIN=$(if ($existing['CENTRAL_ORIGIN']) { $existing['CENTRAL_ORIGIN'] } else { 'https://test.teatimeteachers.com' })"
+    "CENTRAL_ORIGIN=$(if ($existing['CENTRAL_ORIGIN']) { $existing['CENTRAL_ORIGIN'] } else { 'https://temp.teatimeteachers.com' })"
     "GHCR_PULL_TOKEN=$($existing['GHCR_PULL_TOKEN'])"
     "UPDATE_INTERVAL_SECONDS=$(if ($existing['UPDATE_INTERVAL_SECONDS']) { $existing['UPDATE_INTERVAL_SECONDS'] } else { '900' })"
     "HEARTBEAT_INTERVAL_SECONDS=$(if ($existing['HEARTBEAT_INTERVAL_SECONDS']) { $existing['HEARTBEAT_INTERVAL_SECONDS'] } else { '60' })"
