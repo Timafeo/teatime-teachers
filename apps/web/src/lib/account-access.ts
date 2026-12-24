@@ -30,6 +30,20 @@ export function asPrivilege(value: string): Privilege {
   return "teacher";
 }
 
+export async function hasTeatimeAdmin() {
+  const [row] = await getDb().select({ id: users.id }).from(users).where(eq(users.privilege, "teatime_admin")).limit(1);
+  return Boolean(row);
+}
+
+export async function claimFirstAdmin(userId: string) {
+  const updated = await getDb()
+    .update(users)
+    .set({ privilege: "teatime_admin" })
+    .where(and(eq(users.id, userId), sql`not exists (select 1 from users where privilege = 'teatime_admin')`))
+    .returning({ id: users.id });
+  return updated.length > 0;
+}
+
 function sameText(left: string | null, right: string | null) {
   return (left ?? "").trim().toLowerCase() === (right ?? "").trim().toLowerCase();
 }

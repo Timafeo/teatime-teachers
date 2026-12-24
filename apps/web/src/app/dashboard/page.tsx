@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { recentConversations } from "../../lib/chat-store";
-import { assignedTools, customToolReach, getAccountAccess, keyChoices, schoolProviders, teacherAwaitingKeys, visibleClassroomTools } from "../../lib/account-access";
+import { assignedTools, customToolReach, getAccountAccess, hasTeatimeAdmin, keyChoices, schoolProviders, teacherAwaitingKeys, visibleClassroomTools } from "../../lib/account-access";
 import { AwaitingKeysNotice } from "../../components/awaiting-keys";
 import { saltsForUser } from "../../lib/auth-request";
 import { listCustomTools } from "../../lib/custom-tools";
@@ -17,7 +17,7 @@ export default async function DashboardPage() {
 
   const access = await getAccountAccess(user.id);
   if (access?.privilege === "school_manager" && access.setupComplete === false) redirect("/school/setup");
-  const [keyRows, recent, orgTools, classroomList, myTools, myToolsReach, awaiting, schoolReady, salts, storedKeys, choices] = await Promise.all([
+  const [keyRows, recent, orgTools, classroomList, myTools, myToolsReach, awaiting, schoolReady, salts, storedKeys, choices, adminExists] = await Promise.all([
     getDb()
       .select({ id: connections.id })
       .from(connections)
@@ -33,6 +33,7 @@ export default async function DashboardPage() {
     saltsForUser(user.id),
     personalConnections(user.id),
     keyChoices(user.id),
+    hasTeatimeAdmin(),
   ]);
   const options = myToolsReach === "personal" ? choices.options.filter((option) => option.source === "personal") : choices.options;
   const selectedKey = options.some((option) => option.id === choices.selectedId) ? choices.selectedId : (options[0]?.id ?? "");
@@ -43,6 +44,11 @@ export default async function DashboardPage() {
 
   return (
     <main className="tools-page">
+      {!adminExists ? (
+        <p className="notice">
+          This copy has no Teatime admin yet. <Link href="/admin">Set up the first admin</Link>
+        </p>
+      ) : null}
       {awaiting ? <AwaitingKeysNotice /> : null}
       {!awaiting && keyRows.length === 0 && !schoolReady ? (
         <p className="notice">

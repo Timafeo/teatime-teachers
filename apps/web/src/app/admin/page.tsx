@@ -1,12 +1,24 @@
 import { redirect } from "next/navigation";
-import { getAccountAccess, listAccounts, listSchools } from "../../lib/account-access";
+import { getAccountAccess, hasTeatimeAdmin, listAccounts, listSchools } from "../../lib/account-access";
 import { getCurrentUser } from "../../lib/session";
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);
-  if (access?.privilege !== "teatime_admin") redirect("/dashboard");
+  if (access?.privilege !== "teatime_admin") {
+    if (await hasTeatimeAdmin()) redirect("/dashboard");
+    return (
+      <main>
+        <p className="eyebrow">Teatime admin</p>
+        <h1>Set up the first admin</h1>
+        <p>No Teatime admin exists on this copy yet. Take that role with the account you are signed in as.</p>
+        <form action="/api/admin/bootstrap" method="post">
+          <button type="submit">Make this account the Teatime admin</button>
+        </form>
+      </main>
+    );
+  }
   const [accounts, schools] = await Promise.all([listAccounts(), listSchools()]);
 
   return (
