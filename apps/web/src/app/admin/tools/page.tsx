@@ -2,9 +2,11 @@ import { getDb, organizationalTools, organizations, toolAssignments } from "@tea
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getAccountAccess, listSchools } from "../../../lib/account-access";
+import { isLocalDeployment } from "../../../lib/deployment";
 import { getCurrentUser } from "../../../lib/session";
 
 export default async function AdminToolsPage() {
+  if (isLocalDeployment()) redirect("/admin");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);

@@ -3,10 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { asPrivilege, getAccountAccess, privilegeLabel } from "../../../../lib/account-access";
 import { writeAudit } from "../../../../lib/audit";
+import { isLocalDeployment } from "../../../../lib/deployment";
 import { ensureSchoolToolDefaults } from "../../../../lib/school-defaults";
 import { getCurrentUser } from "../../../../lib/session";
 
 export async function POST(request: Request) {
+  if (isLocalDeployment()) redirect("/admin");
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
   if (!user || access?.privilege !== "teatime_admin") redirect("/dashboard");

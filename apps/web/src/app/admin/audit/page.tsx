@@ -2,6 +2,7 @@ import { adminActions, getDb, identities } from "@teatime/db";
 import { and, desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getAccountAccess } from "../../../lib/account-access";
+import { isLocalDeployment } from "../../../lib/deployment";
 import { getCurrentUser } from "../../../lib/session";
 
 const words: Record<string, string> = {
@@ -14,6 +15,7 @@ const words: Record<string, string> = {
 };
 
 export default async function AuditPage() {
+  if (isLocalDeployment()) redirect("/admin");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);

@@ -24,7 +24,7 @@ export default async function InstallationsPage({
 }: {
   searchParams: Promise<{ error?: string; share?: string }>;
 }) {
-  if (!isCentralDeployment()) redirect("/dashboard");
+  if (!isCentralDeployment()) redirect("/admin");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);

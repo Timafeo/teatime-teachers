@@ -12,3 +12,7 @@ export function billingEnabled() {
 export function isCentralDeployment() {
   return deploymentMode() === "central";
 }
+
+export function isLocalDeployment() {
+  return deploymentMode() === "local";
+}

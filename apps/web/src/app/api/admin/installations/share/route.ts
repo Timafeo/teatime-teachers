@@ -5,7 +5,7 @@ import { assignPublicName, withdrawPublicName } from "../../../../../lib/install
 import { getCurrentUser } from "../../../../../lib/session";
 
 export async function POST(request: Request) {
-  if (!isCentralDeployment()) redirect("/dashboard");
+  if (!isCentralDeployment()) redirect("/admin");
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
   if (!user || access?.privilege !== "teatime_admin") redirect("/dashboard");

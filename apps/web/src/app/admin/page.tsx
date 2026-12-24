@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
-import { getAccountAccess, hasTeatimeAdmin, listAccounts, listSchools } from "../../lib/account-access";
+import { canManageSchool, getAccountAccess, hasTeatimeAdmin, listAccounts, listSchools, schoolProviders } from "../../lib/account-access";
+import { isLocalDeployment } from "../../lib/deployment";
+import { applicationReady, installedVersion } from "../../lib/local-status";
 import { getCurrentUser } from "../../lib/session";
 
 export default async function AdminPage() {
@@ -19,6 +21,49 @@ export default async function AdminPage() {
       </main>
     );
   }
+
+  if (isLocalDeployment()) {
+    const [accounts, schools, ready, version, providers] = await Promise.all([
+      listAccounts(),
+      listSchools(),
+      applicationReady(),
+      installedVersion(),
+      access.schoolId ? schoolProviders(access.schoolId) : Promise.resolve(new Set<string>()),
+    ]);
+    const school = schools[0] ?? null;
+    const teachers = accounts.filter((account) => account.privilege === "teacher").length;
+
+    return (
+      <main>
+        <p className="eyebrow">Local school copy</p>
+        <h1>{school?.name || access.schoolName || "This school"}</h1>
+        <p>This copy runs on the school machine for this school. It is not the public Teatime site, and it does not manage other installations.</p>
+        <ul className="stack">
+          <li className="card">
+            <h2>Application</h2>
+            <p>{ready ? "The application is running." : "The application could not reach its database."}</p>
+            <p>Installed version: {version}</p>
+          </li>
+          <li className="card">
+            <h2>School</h2>
+            <p>{school ? `${school.name} is ${school.status === "active" ? "active" : "paused"}.` : "No school account is set up yet."}</p>
+            <p>
+              {teachers
+                ? `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}, including ${teachers} ${teachers === 1 ? "teacher" : "teachers"}.`
+                : `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}.`}
+            </p>
+            <p>{providers.size > 0 ? "A school key is set up." : "No school key is set up yet."}</p>
+          </li>
+        </ul>
+        {canManageSchool(access) ? (
+          <p>
+            School keys, teachers, and tools are managed from the <a href="/school">School</a> menu.
+          </p>
+        ) : null}
+      </main>
+    );
+  }
+
   const [accounts, schools] = await Promise.all([listAccounts(), listSchools()]);
 
   return (

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getAccountAccess } from "../../../../lib/account-access";
 import { writeAudit } from "../../../../lib/audit";
+import { isLocalDeployment } from "../../../../lib/deployment";
 import { getCurrentUser } from "../../../../lib/session";
 
 function clip(value: FormDataEntryValue | null, max: number) {
@@ -12,6 +13,7 @@ function clip(value: FormDataEntryValue | null, max: number) {
 }
 
 export async function POST(request: Request) {
+  if (isLocalDeployment()) redirect("/admin");
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
   if (!user || access?.privilege !== "teatime_admin") redirect("/dashboard");
