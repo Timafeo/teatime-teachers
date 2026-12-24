@@ -83,6 +83,12 @@ export NODE_ENV=production
 node --experimental-strip-types /opt/teatime/egress/src/index.ts &
 egress_pid=$!
 
+gateway_pid=""
+if [ "${DEPLOYMENT_MODE:-central}" != "local" ]; then
+  node --experimental-strip-types /opt/teatime/share/gateway.ts &
+  gateway_pid=$!
+fi
+
 cd /opt/teatime/web
 if [ -f apps/web/server.js ]; then
   cd apps/web
@@ -93,14 +99,29 @@ node server.js &
 web_pid=$!
 
 reporter_pid=""
+share_pid=""
+tunnel_pid=""
 if [ "${DEPLOYMENT_MODE:-}" = "local" ]; then
   node --experimental-strip-types /opt/teatime/reporter/index.ts &
   reporter_pid=$!
+  node --experimental-strip-types /opt/teatime/share/local-runtime.ts &
+  share_pid=$!
+  node --experimental-strip-types /opt/teatime/share/tunnel-client.ts &
+  tunnel_pid=$!
 fi
 
 stop_all() {
   if [ -n "${reporter_pid:-}" ]; then
     kill "$reporter_pid" >/dev/null 2>&1 || true
+  fi
+  if [ -n "${share_pid:-}" ]; then
+    kill "$share_pid" >/dev/null 2>&1 || true
+  fi
+  if [ -n "${tunnel_pid:-}" ]; then
+    kill "$tunnel_pid" >/dev/null 2>&1 || true
+  fi
+  if [ -n "${gateway_pid:-}" ]; then
+    kill "$gateway_pid" >/dev/null 2>&1 || true
   fi
   kill "$web_pid" "$egress_pid" >/dev/null 2>&1 || true
   su postgres -c "$PGBIN/pg_ctl -D $PGDATA -w -m fast stop" >/dev/null 2>&1 || true

@@ -18,7 +18,9 @@ export async function POST(request: Request) {
     .from(localInstallationReports)
     .where(eq(localInstallationReports.installationId, installation.id))
     .limit(1);
-  if (existing && parsed.reportedAt <= existing.reportedAt) return new Response(null, { status: 204 });
+  if (existing && parsed.reportedAt <= existing.reportedAt) {
+    return Response.json({ publicName: installation.publicName ?? "" });
+  }
 
   const values = {
     installationId: installation.id,
@@ -42,5 +44,5 @@ export async function POST(request: Request) {
   } else {
     await getDb().insert(localInstallationReports).values(values);
   }
-  return new Response(null, { status: 204 });
+  return Response.json({ publicName: installation.publicName ?? "" });
 }

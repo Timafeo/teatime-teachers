@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const CREDENTIAL_PATH = "/var/lib/teatime/installation.json";
+const SHARE_PATH = "/var/lib/teatime/public-share.json";
 const VERSION_PATH = "/opt/teatime/version";
 const origin = (process.env.CENTRAL_ORIGIN || "https://temp.teatimeteachers.com").replace(/\/$/, "");
 const intervalMs = Number(process.env.HEARTBEAT_INTERVAL_SECONDS ?? "60") * 1000;
@@ -134,6 +135,15 @@ async function sendHeartbeat(auth: Credential, appVersion: string) {
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`Heartbeat failed: ${response.status}`);
+  let publicName = "";
+  try {
+    const body = (await response.json()) as { publicName?: unknown };
+    if (typeof body.publicName === "string") publicName = body.publicName.trim().toLowerCase();
+  } catch {
+    publicName = "";
+  }
+  await mkdir("/var/lib/teatime", { recursive: true });
+  await writeFile(SHARE_PATH, JSON.stringify({ publicName }, null, 2));
   log(`Reported ${appHealth} ${appVersion}`);
 }
 

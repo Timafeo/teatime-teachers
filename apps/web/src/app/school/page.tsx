@@ -6,6 +6,7 @@ import { ensureSchoolToolDefaults } from "../../lib/school-defaults";
 import { describeSchoolServices, readSchoolServices } from "../../lib/school-catalog";
 import { SCHOOL_KEY_NOTICE, SCHOOL_OLLAMA_NOTICE } from "../../lib/key-copy";
 import { managedTools } from "../../lib/tools";
+import { publicPath } from "../../lib/public-path";
 import { AccessSwitch } from "./access-switch";
 import { domainNotice, SchoolDomainForm } from "./domain-form";
 import { MemberTags } from "./member-tags";
@@ -53,7 +54,7 @@ export default async function SchoolPage({
           const ollama = provider.id === "ollama";
           return (
             <section className="card" key={provider.id}>
-              <form action="/api/school/key" method="post">
+              <form action={publicPath("/api/school/key")} method="post">
                 <input type="hidden" name="provider" value={provider.id} />
                 <p>{ready.has(provider.id) ? `${provider.label} is set up.` : `${provider.label} is not set up.`}</p>
                 {ollama ? (
@@ -77,7 +78,7 @@ export default async function SchoolPage({
                 <button type="submit">{ollama ? "Check and save Ollama" : `Check and save ${provider.label} key`}</button>
               </form>
               {service ? (
-                <form action="/api/school/key/check" method="post">
+                <form action={publicPath("/api/school/key/check")} method="post">
                   <input type="hidden" name="provider" value={provider.id} />
                   <p>{describeSchoolServices(service)}</p>
                   <button type="submit">Check this key again</button>
@@ -86,7 +87,7 @@ export default async function SchoolPage({
             </section>
           );
         })}
-      <form action="/api/school/members" method="post" className="card">
+      <form action={publicPath("/api/school/members")} method="post" className="card">
         <input type="hidden" name="intent" value="add" />
         <label>
           Add a teacher by email
@@ -108,7 +109,7 @@ export default async function SchoolPage({
             {member.userId === user.id ? (
               <p>This is your account, so it stays in the school.</p>
             ) : (
-              <form action="/api/school/members" method="post">
+              <form action={publicPath("/api/school/members")} method="post">
                 <input type="hidden" name="intent" value="remove" />
                 <input type="hidden" name="userId" value={member.userId} />
                 <input type="hidden" name="email" value={member.email} />
@@ -130,7 +131,7 @@ export default async function SchoolPage({
             ? "Allowed for every teacher."
             : `Allowed only for teachers tagged ${names.join(", ")}.`;
         return (
-          <form action="/api/school/tools" method="post" className="card" key={tool.id}>
+          <form action={publicPath("/api/school/tools")} method="post" className="card" key={tool.id}>
             <input type="hidden" name="toolId" value={tool.id} />
             <h2>{tool.name}</h2>
             <p>{tool.summary}</p>

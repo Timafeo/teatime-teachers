@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { publicPath } from "../../../lib/public-path";
 
 const steps = ["School name", "Your name", "Email domain", "Payment"] as const;
 
@@ -33,7 +34,7 @@ export function SchoolSetupForm({ suggestedDomain }: { suggestedDomain: string }
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/school/setup", {
+      const response = await fetch(publicPath("/api/school/setup"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,7 +45,7 @@ export function SchoolSetupForm({ suggestedDomain }: { suggestedDomain: string }
       });
       const body = (await response.json()) as { next?: string; error?: string };
       if (!response.ok || !body.next) throw new Error(body.error ?? "The school could not be saved. Try again.");
-      window.location.assign(body.next);
+      window.location.assign(publicPath(body.next));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The school could not be saved. Try again.");
       setBusy(false);

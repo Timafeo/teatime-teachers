@@ -5,8 +5,11 @@ import {
   localInstallations,
   publishedChannelVersions,
 } from "@teatime/db";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { isCentralDeployment } from "./deployment";
+
+export const PUBLIC_NAME = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+export const SHARE_ORIGIN = "https://school.teatimeteachers.com";
 
 export const MISSED_REPORT_MS = 5 * 60 * 1000;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
@@ -98,6 +101,60 @@ export async function createInstallation(label: string) {
 
 const ENROLL_KEYS = new Set(["label", "deploymentMode"]);
 
+export function parsePublicName(value: unknown) {
+  const name = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  if (!PUBLIC_NAME.test(name)) return null;
+  return name;
+}
+
+export function shareAddress(name: string) {
+  return `${SHARE_ORIGIN}/${name}`;
+}
+
+export function reportIsRecent(receivedAt: Date | null | undefined, now = Date.now()) {
+  return Boolean(receivedAt && now - receivedAt.getTime() <= MISSED_REPORT_MS);
+}
+
+export async function installationByPublicName(name: string) {
+  const [row] = await getDb().select().from(localInstallations).where(eq(localInstallations.publicName, name)).limit(1);
+  return row ?? null;
+}
+
+export async function latestReport(installationId: string) {
+  const [row] = await getDb()
+    .select()
+    .from(localInstallationReports)
+    .where(eq(localInstallationReports.installationId, installationId))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function assignPublicName(installationId: string, rawName: unknown) {
+  const name = parsePublicName(rawName);
+  if (!name) return { ok: false as const, error: "invalid" };
+  const [installation] = await getDb().select().from(localInstallations).where(eq(localInstallations.id, installationId)).limit(1);
+  if (!installation || installation.revokedAt) return { ok: false as const, error: "missing" };
+  const report = await latestReport(installationId);
+  const renaming = Boolean(installation.publicName);
+  if (!renaming && (!report || !reportIsRecent(report.receivedAt) || report.appHealth !== "healthy")) {
+    return { ok: false as const, error: "health" };
+  }
+  const [taken] = await getDb()
+    .select({ id: localInstallations.id })
+    .from(localInstallations)
+    .where(and(eq(localInstallations.publicName, name), ne(localInstallations.id, installationId)))
+    .limit(1);
+  if (taken) return { ok: false as const, error: "taken" };
+  await getDb().update(localInstallations).set({ publicName: name }).where(eq(localInstallations.id, installationId));
+  return { ok: true as const, name };
+}
+
+export async function withdrawPublicName(installationId: string) {
+  await getDb().update(localInstallations).set({ publicName: null }).where(eq(localInstallations.id, installationId));
+}
+
 export function parseEnroll(body: Record<string, unknown>) {
   if (Object.keys(body).some((key) => !ENROLL_KEYS.has(key))) return null;
   if (body.deploymentMode !== "local") return null;
@@ -124,12 +181,17 @@ export async function listInstallationStatus() {
       report?.lastFailedUpdateAt &&
         (!report.lastSuccessfulUpdateAt || report.lastFailedUpdateAt > report.lastSuccessfulUpdateAt),
     );
+    const named = Boolean(installation.publicName);
+    const healthy = Boolean(recent && report?.appHealth === "healthy");
     return {
       installation,
       report,
       channel,
       recent,
       current,
+      named,
+      healthyForShare: healthy,
+      shareAddress: installation.publicName ? shareAddress(installation.publicName) : null,
       upToDate: Boolean(recent && report?.appHealth === "healthy" && report.updaterHealth === "healthy" && current && !report.updateInProgress),
       behind: Boolean(recent && report && (!current || failedNewer)),
       failed: Boolean(recent && failedNewer),

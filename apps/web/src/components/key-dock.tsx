@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { KeyOption } from "../lib/providers";
+import { publicPath } from "../lib/public-path";
 
 type KeyDockContextValue = {
   options: KeyOption[];
@@ -84,7 +85,7 @@ export function KeyDock({
       const previous = savedRef.current;
       setError("");
       setSavedId(id);
-      const response = await fetch("/api/account/key-choice", {
+      const response = await fetch(publicPath("/api/account/key-choice"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ choice: id }),

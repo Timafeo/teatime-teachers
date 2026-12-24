@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { deriveLoginVerifier, deriveVaultSecret, openApiKey, rememberVaultSecret, sealApiKey } from "@teatime/client-ai";
 import type { StoredConnection } from "./key-manager";
+import { publicPath } from "../../lib/public-path";
 
 export function PasswordForm({
   userId,
@@ -47,7 +48,7 @@ export function PasswordForm({
         const raw = await openApiKey(connection, currentSecret);
         keys.push({ id: connection.id, ...(await sealApiKey(raw, nextSecret)) });
       }
-      const response = await fetch("/api/account/password", {
+      const response = await fetch(publicPath("/api/account/password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

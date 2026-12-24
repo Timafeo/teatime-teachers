@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { deriveLoginVerifier, deriveVaultSecret, randomSalt, rememberVaultSecret } from "@teatime/client-ai";
 import { PASSWORD_KEY_NOTICE } from "../../lib/key-copy";
+import { publicPath } from "../../lib/public-path";
 
 export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }) {
   const [displayName, setDisplayName] = useState("");
@@ -29,7 +30,7 @@ export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }
       const vaultSalt = randomSalt();
       const verifier = await deriveLoginVerifier(password, loginSalt);
       const secret = await deriveVaultSecret(password, vaultSalt);
-      const response = await fetch("/api/auth/signup", {
+      const response = await fetch(publicPath("/api/auth/signup"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,7 +45,7 @@ export function SignUpForm({ kind = "teacher" }: { kind?: "teacher" | "school" }
       const body = (await response.json()) as { userId?: string; next?: string; error?: string };
       if (!response.ok || !body.userId) throw new Error(body.error ?? "The account could not be saved. Try again.");
       await rememberVaultSecret(body.userId, secret);
-      window.location.assign(body.next || "/dashboard");
+      window.location.assign(publicPath(body.next || "/dashboard"));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The account could not be saved. Try again.");
       setBusy(false);

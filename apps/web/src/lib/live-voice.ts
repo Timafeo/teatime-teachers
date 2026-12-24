@@ -1,3 +1,5 @@
+import { publicPath } from "./public-path";
+
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
 
 type LiveEvent = {
@@ -285,7 +287,7 @@ export async function connectSchoolLive(options: {
   function report() {
     if (reported || !model || (!ready && !failed)) return;
     reported = true;
-    void fetch("/api/org/voice/result", {
+    void fetch(publicPath("/api/org/voice/result"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: options.provider, model, failed: failed || !ready }),
@@ -339,7 +341,7 @@ export async function connectSchoolLive(options: {
   }
 
   try {
-    const response = await fetch("/api/org/voice/session", {
+    const response = await fetch(publicPath("/api/org/voice/session"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

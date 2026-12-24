@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { publicPath } from "../../lib/public-path";
 
 type Tag = { id: string; name: string };
 
@@ -28,7 +29,7 @@ export function MemberTags({
           {tags.map((tag) => (
             <li key={tag.id}>
               {tag.name}
-              <form action="/api/school/tags" method="post">
+              <form action={publicPath("/api/school/tags")} method="post">
                 <input type="hidden" name="intent" value="remove" />
                 <input type="hidden" name="userId" value={userId} />
                 <input type="hidden" name="email" value={email} />
@@ -77,14 +78,14 @@ export function MemberTags({
               <option value="new">New tag</option>
             </select>
           </label>
-          <form ref={assignForm} action="/api/school/tags" method="post" hidden>
+          <form ref={assignForm} action={publicPath("/api/school/tags")} method="post" hidden>
             <input type="hidden" name="intent" value="assign" />
             <input type="hidden" name="userId" value={userId} />
             <input type="hidden" name="email" value={email} />
             <input type="hidden" name="tagId" value="" />
           </form>
           {creating ? (
-            <form action="/api/school/tags" method="post" className="tag-new">
+            <form action={publicPath("/api/school/tags")} method="post" className="tag-new">
               <input type="hidden" name="intent" value="create" />
               <input type="hidden" name="userId" value={userId} />
               <input type="hidden" name="email" value={email} />

@@ -386,6 +386,7 @@ export const localInstallations = pgTable("local_installations", {
   id: uuid("id").primaryKey().defaultRandom(),
   label: text("label").notNull(),
   credentialHash: text("credential_hash").notNull(),
+  publicName: text("public_name"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 });

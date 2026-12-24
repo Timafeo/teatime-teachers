@@ -8,6 +8,7 @@ import { PersonalKeysNotice, useLiveKey } from "./key-dock";
 import type { StoredConnection } from "../app/keys/key-manager";
 import type { KeyOption } from "../lib/providers";
 import { providerLabel } from "../lib/providers";
+import { publicPath } from "../lib/public-path";
 import { usePersonalModels } from "../lib/use-personal-models";
 import { ToolBuilderLoader } from "./tool-builder-loader";
 import "./tool-builder.css";
@@ -113,7 +114,7 @@ export function CreateToolModal({
         setPhase("prompt");
         return;
       }
-      const saved = await fetch("/api/tools/mine", {
+      const saved = await fetch(publicPath("/api/tools/mine"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed),

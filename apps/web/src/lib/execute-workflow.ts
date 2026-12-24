@@ -1,5 +1,6 @@
 import { capability, chooseModel, isPowerLevel, minimumLevel, streamOpenAiChat, type PowerLevel } from "@teatime/client-ai";
 import { readOrgChatStream } from "./org-stream";
+import { publicPath } from "./public-path";
 import { assertWorkflow, walkWorkflow, type ToolWorkflow, type TrailItem } from "./tool-steps";
 
 export async function executeWorkflow(options: {
@@ -20,7 +21,7 @@ export async function executeWorkflow(options: {
   let level = options.level;
   if (!options.personal) {
     const send = (next: PowerLevel) =>
-      fetch(options.endpoint, {
+      fetch(publicPath(options.endpoint), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ toolId: options.toolId, provider: options.provider, level: next, answers: options.answers }),
@@ -61,7 +62,7 @@ export async function executeWorkflow(options: {
     onDelta: options.onDelta,
     onModel: options.onModel,
     onCall: async (call) => {
-      await fetch(personal.usagePath, {
+      await fetch(publicPath(personal.usagePath), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

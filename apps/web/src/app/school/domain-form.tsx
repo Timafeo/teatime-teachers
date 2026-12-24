@@ -1,3 +1,5 @@
+import { publicPath } from "../../lib/public-path";
+
 export function SchoolDomainForm({
   domain,
   returnTo,
@@ -6,7 +8,7 @@ export function SchoolDomainForm({
   returnTo: "school" | "settings";
 }) {
   return (
-    <form action="/api/school/domain" method="post" className="card">
+    <form action={publicPath("/api/school/domain")} method="post" className="card">
       <input type="hidden" name="return" value={returnTo} />
       <h2>School email domain</h2>
       <p>

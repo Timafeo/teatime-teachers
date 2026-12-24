@@ -1,3 +1,10 @@
 temp.teatimeteachers.com {
+	handle /api/installations/tunnel {
+		reverse_proxy teatime:3002
+	}
 	reverse_proxy teatime:3000
+}
+
+school.teatimeteachers.com {
+	reverse_proxy teatime:3002
 }

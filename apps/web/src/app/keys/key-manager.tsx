@@ -12,6 +12,7 @@ import { rememberAccountPassword } from "../../lib/browser-unlock";
 import { OLD_KEY_MESSAGE, PASSWORD_KEY_NOTICE } from "../../lib/key-copy";
 import { proveProviderKey } from "../../lib/prove-key";
 import { keySections, ollamaEndpoint, ollamaLabel, providerLabel, type ServiceProvider } from "../../lib/providers";
+import { publicPath } from "../../lib/public-path";
 
 export type StoredConnection = SealedKey & {
   id: string;
@@ -78,7 +79,7 @@ export function KeyManager({
       const rawKey = savingOllama ? endpoint! : apiKey.trim();
       await proveProviderKey(rawKey, provider);
       const sealed = await sealApiKey(rawKey, secret);
-      const response = await fetch("/api/connections", {
+      const response = await fetch(publicPath("/api/connections"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -126,7 +127,7 @@ export function KeyManager({
   async function onDelete(id: string) {
     setBusy(true);
     setError("");
-    const response = await fetch(`/api/connections/${id}`, { method: "DELETE" });
+    const response = await fetch(publicPath(`/api/connections/${id}`), { method: "DELETE" });
     if (response.ok) setConnections((current) => current.filter((connection) => connection.id !== id));
     else setError("Could not remove that key.");
     setBusy(false);

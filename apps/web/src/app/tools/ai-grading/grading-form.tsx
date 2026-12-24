@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { StoredConnection } from "../../keys/key-manager";
 import { ModelInfo } from "../../../components/model-info";
 import { PowerIncreaseDialog, type IncreaseChoice } from "../../../components/power-increase-dialog";
+import { publicPath } from "../../../lib/public-path";
 import { PowerLevelPicker } from "../../../components/power-level";
 import { ToolWorkModal } from "../../../components/tool-trail";
 import { useLiveKey } from "../../../components/key-dock";
@@ -299,7 +300,7 @@ export function GradingForm({
         return { kind: "failed", message: phase === "read" ? gradingCopy.unread : gradingCopy.unusedPass };
       }
     }
-    const response = await fetch("/api/org/tools/grade", {
+    const response = await fetch(publicPath("/api/org/tools/grade"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -323,7 +324,7 @@ export function GradingForm({
 
   async function postUse(status: "completed" | "failed", model: string | null, inputTokens: number | null, outputTokens: number | null) {
     if (schoolRun || !connection) return;
-    await fetch("/api/org/tools/usage", {
+    await fetch(publicPath("/api/org/tools/usage"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

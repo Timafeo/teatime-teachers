@@ -1,6 +1,7 @@
 "use client";
 
 import { deriveLoginVerifier, deriveVaultSecret, rememberVaultSecret } from "@teatime/client-ai";
+import { publicPath } from "./public-path";
 
 export async function rememberAccountPassword(
   userId: string,
@@ -10,7 +11,7 @@ export async function rememberAccountPassword(
 ) {
   const verifier = await deriveLoginVerifier(password, loginSalt);
   const secret = await deriveVaultSecret(password, vaultSalt);
-  const response = await fetch("/api/auth/confirm", {
+  const response = await fetch(publicPath("/api/auth/confirm"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ verifier }),

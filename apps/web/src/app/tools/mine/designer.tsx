@@ -13,6 +13,7 @@ import {
 } from "@teatime/client-ai";
 import { useLiveKey } from "../../../components/key-dock";
 import { callTarget, providerLabel, type KeyOption } from "../../../lib/providers";
+import { publicPath } from "../../../lib/public-path";
 import { usePersonalModels } from "../../../lib/use-personal-models";
 import type { StoredConnection } from "../../keys/key-manager";
 
@@ -130,7 +131,7 @@ export function ToolDesigner({
       }
       if (!toolId) {
         setNotice("Saving this tool…");
-        const saved = await fetch("/api/tools/mine", {
+        const saved = await fetch(publicPath("/api/tools/mine"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(parsed),
@@ -141,11 +142,11 @@ export function ToolDesigner({
           personal.setError(kept?.error ?? "That tool could not be kept.");
           return;
         }
-        window.location.assign(`/tools/mine/${kept.id}`);
+        window.location.assign(publicPath(`/tools/mine/${kept.id}`));
         return;
       }
       setNotice("Saving this change…");
-      const saved = await fetch(`/api/tools/mine/${toolId}`, {
+      const saved = await fetch(publicPath(`/api/tools/mine/${toolId}`), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ intent: "replace", ...parsed }),
@@ -156,7 +157,7 @@ export function ToolDesigner({
         personal.setError(kept?.error ?? "That tool could not be changed.");
         return;
       }
-      window.location.assign(`/tools/mine/${toolId}`);
+      window.location.assign(publicPath(`/tools/mine/${toolId}`));
     } catch {
       setNotice("That description could not be turned into a tool.");
       personal.setError("That description could not be turned into a tool.");
@@ -170,7 +171,7 @@ export function ToolDesigner({
     personal.setBusy(true);
     personal.setError("");
     const path = toolId ? `/api/tools/mine/${toolId}` : "/api/tools/mine";
-    const response = await fetch(path, {
+    const response = await fetch(publicPath(path), {
       method: toolId ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(toolId ? { intent: "replace", ...proposal } : proposal),
@@ -181,7 +182,7 @@ export function ToolDesigner({
       personal.setBusy(false);
       return;
     }
-    window.location.assign(toolId ? `/tools/mine/${toolId}` : `/tools/mine/${body?.id}`);
+    window.location.assign(publicPath(toolId ? `/tools/mine/${toolId}` : `/tools/mine/${body?.id}`));
   }
 
   if (!schoolRun && !personal.unlocked) {
@@ -299,7 +300,7 @@ async function designOnce(
   messages: { role: "system" | "user" | "assistant"; content: string }[],
 ) {
   if (input.schoolRun) {
-    const response = await fetch("/api/tools/mine/design", {
+    const response = await fetch(publicPath("/api/tools/mine/design"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: input.provider, messages }),

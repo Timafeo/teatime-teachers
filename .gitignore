@@ -12,3 +12,5 @@ deploy/local.env
 Thumbs.db
 *.tmp
 *.swp
+.vscode/
+.idea/

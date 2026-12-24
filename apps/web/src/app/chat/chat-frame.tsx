@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { publicPath } from "../../lib/public-path";
 
 export type ChatListItem = {
   id: string;
@@ -45,14 +46,14 @@ export function ChatFrame({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/chatbots", {
+      const response = await fetch(publicPath("/api/chatbots"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blank: true }),
       });
       const body = (await response.json()) as { conversationId?: string; error?: string };
       if (!response.ok || !body.conversationId) throw new Error(body.error ?? "A new chat could not be started.");
-      window.location.assign(`/chat/${body.conversationId}`);
+      window.location.assign(publicPath(`/chat/${body.conversationId}`));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "A new chat could not be started.");
       setBusy(false);

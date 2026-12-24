@@ -27,20 +27,31 @@ function sessionCookieSecure() {
   return process.env.NODE_ENV === "production";
 }
 
+function sessionCookiePath() {
+  const prefix = process.env.TEATIME_PUBLIC_PREFIX ?? "";
+  return prefix.startsWith("/") ? prefix : "/";
+}
+
 export async function setSessionCookie(token: string) {
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: sessionCookieSecure(),
-    path: "/",
+    path: sessionCookiePath(),
     maxAge: THIRTY_DAYS_SECONDS,
   });
 }
 
 export async function clearSessionCookie() {
   const jar = await cookies();
-  jar.delete(SESSION_COOKIE);
+  jar.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: sessionCookieSecure(),
+    path: sessionCookiePath(),
+    maxAge: 0,
+  });
 }
 
 export async function startSession(userId: string) {

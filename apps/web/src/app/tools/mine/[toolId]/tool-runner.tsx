@@ -9,6 +9,7 @@ import { PowerIncreaseDialog, type IncreaseChoice } from "../../../../components
 import { PowerLevelPicker } from "../../../../components/power-level";
 import { mergeTrail, ToolWorkModal, workPhrase, type TrailItem } from "../../../../components/tool-trail";
 import { executeWorkflow } from "../../../../lib/execute-workflow";
+import { publicPath } from "../../../../lib/public-path";
 import { callTarget, type KeyOption } from "../../../../lib/providers";
 import { customWorkflow } from "../../../../lib/tool-steps";
 import { usePersonalModels } from "../../../../lib/use-personal-models";
@@ -255,7 +256,7 @@ export function CustomToolSettings({
     }
     personal.setBusy(true);
     personal.setError("");
-    const response = await fetch(`/api/tools/mine/${tool.id}`, {
+    const response = await fetch(publicPath(`/api/tools/mine/${tool.id}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ intent: "rename", name: next }),
@@ -265,18 +266,18 @@ export function CustomToolSettings({
       personal.setError("That name could not be saved.");
       return;
     }
-    window.location.assign(`/tools/mine/${tool.id}`);
+    window.location.assign(publicPath(`/tools/mine/${tool.id}`));
   }
 
   async function onRemove() {
     personal.setBusy(true);
-    const response = await fetch(`/api/tools/mine/${tool.id}`, { method: "DELETE" });
+    const response = await fetch(publicPath(`/api/tools/mine/${tool.id}`), { method: "DELETE" });
     if (!response.ok) {
       personal.setBusy(false);
       personal.setError("That tool could not be removed.");
       return;
     }
-    window.location.assign("/dashboard");
+    window.location.assign(publicPath("/dashboard"));
   }
 
   return (

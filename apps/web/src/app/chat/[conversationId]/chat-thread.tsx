@@ -32,6 +32,7 @@ import {
 } from "@teatime/client-ai";
 import { classifyPictureRequest, conversationFiles, conversationText, conversationTranscript, conversationTurns, earlierFileCandidates, filePrompt, filesForRead, latestMessageFiles, latestTeacherFiles, readableFileText, routingBrief, sourcePictures, type SourcePicture } from "../../../lib/chat-context";
 import { connectOpenAiLive, connectSchoolLive, spokenHistory, type LiveSession } from "../../../lib/live-voice";
+import { publicPath } from "../../../lib/public-path";
 import { useChatTitle } from "../chat-frame";
 import { ChatAttach } from "../../../components/file-attach";
 import { useLiveKey } from "../../../components/key-dock";
@@ -241,7 +242,7 @@ export function ChatThread({
   }, [connection, schoolRun, vault.secret]);
 
   async function storeMessage(authorType: "user" | "assistant", parts: ChatPart[], model?: string | null) {
-    const response = await fetch(`/api/conversations/${conversationId}/messages`, {
+    const response = await fetch(publicPath(`/api/conversations/${conversationId}/messages`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -265,7 +266,7 @@ export function ChatThread({
   }
 
   async function rememberLabel(messageId: string, partId: string, fileLabel: string) {
-    await fetch(`/api/conversations/${conversationId}/messages/${messageId}/label`, {
+    await fetch(publicPath(`/api/conversations/${conversationId}/messages/${messageId}/label`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ partId, fileLabel }),
@@ -282,7 +283,7 @@ export function ChatThread({
         const excerpt = await readableFileText(part.filename, part.text);
         let label = "";
         if (schoolRun) {
-          const response = await fetch("/api/org/chat/label", {
+          const response = await fetch(publicPath("/api/org/chat/label"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -331,7 +332,7 @@ export function ChatThread({
     let picked: string[] = [];
     let key = apiKey;
     if (schoolRun) {
-      const response = await fetch("/api/org/chat/choose", {
+      const response = await fetch(publicPath("/api/org/chat/choose"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider: "openai", level, prompt: words, files: candidates }),
@@ -385,7 +386,7 @@ export function ChatThread({
   }
 
   async function noteVoice(model: string, status: "completed" | "failed") {
-    await fetch("/api/voice/usage", {
+    await fetch(publicPath("/api/voice/usage"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: "openai", model, status }),
@@ -432,7 +433,7 @@ export function ChatThread({
     if (!next || next === title) return;
     setTitle(next);
     retitle(next);
-    await fetch(`/api/conversations/${conversationId}`, {
+    await fetch(publicPath(`/api/conversations/${conversationId}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: next }),
@@ -450,7 +451,7 @@ export function ChatThread({
     const spoken = await conversationText(transcript);
     if (schoolRun && selected) {
       try {
-        const response = await fetch("/api/org/name", {
+        const response = await fetch(publicPath("/api/org/name"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ provider: selected.provider, transcript: spoken }),
@@ -619,7 +620,7 @@ export function ChatThread({
 
   async function schoolModels() {
     if (models.length > 0) return models;
-    const response = await fetch("/api/org/models", {
+    const response = await fetch(publicPath("/api/org/models"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: "openai" }),
@@ -638,7 +639,7 @@ export function ChatThread({
     countStreak: boolean,
     images?: SourcePicture[],
   ) {
-    const response = await fetch("/api/org/complete", {
+    const response = await fetch(publicPath("/api/org/complete"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -692,7 +693,7 @@ export function ChatThread({
     level: PowerLevel,
     countStreak: boolean,
   ) {
-    const response = await fetch("/api/org/chat/read", {
+    const response = await fetch(publicPath("/api/org/chat/read"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -715,7 +716,7 @@ export function ChatThread({
   }
 
   async function runSchoolPicture(instruction: string, earlier: string, level: PowerLevel, countStreak: boolean) {
-    const response = await fetch("/api/org/chat/image", {
+    const response = await fetch(publicPath("/api/org/chat/image"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: "openai", level, instruction, context: earlier, countStreak }),
@@ -731,7 +732,7 @@ export function ChatThread({
   }
 
   async function runSchoolEdit(instruction: string, images: SourcePicture[], level: PowerLevel, countStreak: boolean) {
-    const response = await fetch("/api/org/chat/image", {
+    const response = await fetch(publicPath("/api/org/chat/image"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: "openai", level, instruction, images, countStreak }),
@@ -757,7 +758,7 @@ export function ChatThread({
     const others = request.files.filter((file) => !isPdfFile(file));
     const bundle = pdfs.length ? await bundlePdfs(prior, pdfs, level, true) : "none";
     if (bundle === "declined") return null;
-    const response = await fetch("/api/org/chat/file", {
+    const response = await fetch(publicPath("/api/org/chat/file"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -794,7 +795,7 @@ export function ChatThread({
 
   async function runSchoolOpenAi(prompt: string, prior: ChatMessage[], started: PowerLevel) {
     const ids = await schoolModels();
-    const decision = await fetch("/api/org/chat/decide", {
+    const decision = await fetch(publicPath("/api/org/chat/decide"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: "openai", prompt, brief: routingBrief(prior, prompt) }),
@@ -859,7 +860,7 @@ export function ChatThread({
       }
     }
     if (mixed) {
-      await fetch("/api/org/chat/streak", {
+      await fetch(publicPath("/api/org/chat/streak"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider: "openai", failed }),
@@ -914,7 +915,7 @@ export function ChatThread({
   }
 
   async function rememberReading(messageId: string, partId: string, fileReading: string) {
-    const response = await fetch(`/api/conversations/${conversationId}/messages/${messageId}/reading`, {
+    const response = await fetch(publicPath(`/api/conversations/${conversationId}/messages/${messageId}/reading`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ partId, fileReading }),
@@ -966,7 +967,7 @@ export function ChatThread({
       .filter(Boolean)
       .join(" ");
     if (schoolRun) {
-      const response = await fetch("/api/org/complete", {
+      const response = await fetch(publicPath("/api/org/complete"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1470,7 +1471,7 @@ export function ChatThread({
             setError(explain(caught));
           }
           if (schoolRun && alsoLook) {
-            await fetch("/api/org/chat/streak", {
+            await fetch(publicPath("/api/org/chat/streak"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ provider: "openai", failed }),

@@ -1,5 +1,7 @@
+import { publicPath } from "./public-path";
+
 export async function fetchSchoolModelIds(provider: string) {
-  const response = await fetch("/api/org/models", {
+  const response = await fetch(publicPath("/api/org/models"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ provider }),

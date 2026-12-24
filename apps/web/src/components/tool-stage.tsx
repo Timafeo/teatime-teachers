@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { publicPath } from "../lib/public-path";
 
 export const toolPalette = [
   { id: "purple", value: "#5c1f9f" },
@@ -49,7 +50,7 @@ export function ToolStage({
       window.localStorage.setItem(`tool-color:${toolId}`, next);
       return;
     }
-    const response = await fetch(`/api/tools/mine/${toolId}`, {
+    const response = await fetch(publicPath(`/api/tools/mine/${toolId}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ intent: "color", color: next }),
