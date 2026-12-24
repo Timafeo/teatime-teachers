@@ -1,7 +1,7 @@
 import { connections, getDb } from "@teatime/db";
 import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { getAccountAccess } from "../../../../lib/account-access";
+import { canManageSchool, getAccountAccess } from "../../../../lib/account-access";
 import { writeAudit } from "../../../../lib/audit";
 import { callEgress } from "../../../../lib/egress";
 import {
@@ -24,7 +24,7 @@ function schoolSecret(form: FormData, provider: string) {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
-  if (!user || access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
+  if (!user || !canManageSchool(access)) redirect("/dashboard");
   const form = await request.formData();
   const provider = String(form.get("provider") ?? "");
   if (!isServiceProvider(provider)) redirect("/school");

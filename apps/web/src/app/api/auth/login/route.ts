@@ -1,4 +1,4 @@
-import { getAccountAccess } from "../../../../lib/account-access";
+import { getAccountAccess, schoolSetupPending } from "../../../../lib/account-access";
 import { verifyPassword } from "../../../../lib/passwords";
 import { startSession } from "../../../../lib/session";
 import {
@@ -31,6 +31,6 @@ export async function POST(request: Request) {
 
   await startSession(identity.userId);
   const access = await getAccountAccess(identity.userId);
-  const next = access?.privilege === "school_manager" && access.setupComplete === false ? "/school/setup" : "/dashboard";
+  const next = schoolSetupPending(access) ? "/school/setup" : "/dashboard";
   return Response.json({ userId: identity.userId, next });
 }

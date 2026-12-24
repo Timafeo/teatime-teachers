@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAccountAccess } from "../../../../lib/account-access";
+import { canManageSchool, getAccountAccess } from "../../../../lib/account-access";
 import { isUniqueViolation } from "../../../../lib/auth-request";
 import { normalizeSchoolDomain, saveSchoolDomain } from "../../../../lib/school-domain";
 import { getCurrentUser } from "../../../../lib/session";
@@ -7,7 +7,7 @@ import { getCurrentUser } from "../../../../lib/session";
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
-  if (!user || access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
+  if (!user || !canManageSchool(access)) redirect("/dashboard");
   const form = await request.formData();
   const back = String(form.get("return") ?? "") === "settings" ? "/settings?section=school" : "/school";
   const domain = normalizeSchoolDomain(form.get("domain"));

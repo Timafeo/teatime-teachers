@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAccountAccess, privilegeLabel, schoolBlockedTools, schoolMembers, schoolProviders, schoolToolGrants } from "../../lib/account-access";
+import { canManageSchool, getAccountAccess, privilegeLabel, schoolBlockedTools, schoolMembers, schoolProviders, schoolToolGrants } from "../../lib/account-access";
 import { serviceProviders } from "../../lib/providers";
 import { getCurrentUser } from "../../lib/session";
 import { ensureSchoolToolDefaults } from "../../lib/school-defaults";
@@ -19,7 +19,7 @@ export default async function SchoolPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await getAccountAccess(user.id);
-  if (access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
+  if (!canManageSchool(access)) redirect("/dashboard");
   if (access?.setupComplete === false) redirect("/school/setup");
   await ensureSchoolToolDefaults(access.schoolId);
   const [{ members, tags }, ready, grants, blocked, services] = await Promise.all([

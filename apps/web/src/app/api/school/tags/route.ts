@@ -1,7 +1,7 @@
 import { getDb, memberTags, memberships, schoolTags } from "@teatime/db";
 import { and, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { getAccountAccess } from "../../../../lib/account-access";
+import { canManageSchool, getAccountAccess } from "../../../../lib/account-access";
 import { writeAudit } from "../../../../lib/audit";
 import { getCurrentUser } from "../../../../lib/session";
 
@@ -18,7 +18,7 @@ function isUniqueViolation(error: unknown) {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
-  if (!user || access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
+  if (!user || !canManageSchool(access)) redirect("/dashboard");
   const schoolId = access.schoolId;
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");

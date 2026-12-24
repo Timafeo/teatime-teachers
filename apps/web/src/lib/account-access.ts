@@ -30,6 +30,25 @@ export function asPrivilege(value: string): Privilege {
   return "teacher";
 }
 
+type SchoolAccessFields = {
+  privilege: Privilege;
+  schoolId: string | null;
+  schoolRole: string | null;
+  setupComplete: boolean;
+};
+
+export function canManageSchool<T extends SchoolAccessFields>(
+  access: T | null | undefined,
+): access is T & { schoolId: string } {
+  if (!access?.schoolId) return false;
+  if (access.privilege === "school_manager") return true;
+  return access.privilege === "teatime_admin" && (access.schoolRole === "admin" || access.schoolRole === "owner");
+}
+
+export function schoolSetupPending(access: SchoolAccessFields | null | undefined) {
+  return canManageSchool(access) && access.setupComplete === false;
+}
+
 export async function hasTeatimeAdmin() {
   const [row] = await getDb().select({ id: users.id }).from(users).where(eq(users.privilege, "teatime_admin")).limit(1);
   return Boolean(row);

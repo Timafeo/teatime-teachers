@@ -2,7 +2,7 @@ import { connections, getDb, identities, subscriptions, users } from "@teatime/d
 import { and, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getAccountAccess, keyChoices, privilegeLabel } from "../../lib/account-access";
+import { canManageSchool, getAccountAccess, keyChoices, privilegeLabel } from "../../lib/account-access";
 import { saltsForUser } from "../../lib/auth-request";
 import { getCurrentUser } from "../../lib/session";
 import { KeyManager, type StoredConnection } from "../keys/key-manager";
@@ -166,7 +166,7 @@ export default async function SettingsPage({
                   {access.grade ? <p>Grade: {access.grade}</p> : null}
                   {planText ? <p>{planText}</p> : null}
                   {access.emailDomain ? <p>Teachers at {access.emailDomain} join this school.</p> : null}
-                  {access.privilege === "school_manager" ? (
+                  {canManageSchool(access) ? (
                     <>
                       {domainNotice(query.domain, query.joined) ? (
                         <p className={query.domain === "saved" ? "notice" : "error"}>{domainNotice(query.domain, query.joined)}</p>

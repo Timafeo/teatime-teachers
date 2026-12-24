@@ -1,7 +1,7 @@
 import { getDb, schoolTags, toolAccess, toolTagGrants } from "@teatime/db";
 import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { getAccountAccess } from "../../../../lib/account-access";
+import { canManageSchool, getAccountAccess } from "../../../../lib/account-access";
 import { writeAudit } from "../../../../lib/audit";
 import { getCurrentUser } from "../../../../lib/session";
 import { managedTools } from "../../../../lib/tools";
@@ -9,7 +9,7 @@ import { managedTools } from "../../../../lib/tools";
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
-  if (!user || access?.privilege !== "school_manager" || !access.schoolId) redirect("/dashboard");
+  if (!user || !canManageSchool(access)) redirect("/dashboard");
   const form = await request.formData();
   const toolId = String(form.get("toolId") ?? "");
   const tool = managedTools.find((item) => item.id === toolId);

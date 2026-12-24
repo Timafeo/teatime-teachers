@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { recentConversations } from "../../lib/chat-store";
-import { assignedTools, customToolReach, getAccountAccess, hasTeatimeAdmin, keyChoices, schoolProviders, teacherAwaitingKeys, visibleClassroomTools } from "../../lib/account-access";
+import { assignedTools, customToolReach, getAccountAccess, hasTeatimeAdmin, keyChoices, schoolProviders, schoolSetupPending, teacherAwaitingKeys, visibleClassroomTools } from "../../lib/account-access";
 import { AwaitingKeysNotice } from "../../components/awaiting-keys";
 import { saltsForUser } from "../../lib/auth-request";
 import { listCustomTools } from "../../lib/custom-tools";
@@ -16,7 +16,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   const access = await getAccountAccess(user.id);
-  if (access?.privilege === "school_manager" && access.setupComplete === false) redirect("/school/setup");
+  if (schoolSetupPending(access)) redirect("/school/setup");
   const [keyRows, recent, orgTools, classroomList, myTools, myToolsReach, awaiting, schoolReady, salts, storedKeys, choices, adminExists] = await Promise.all([
     getDb()
       .select({ id: connections.id })

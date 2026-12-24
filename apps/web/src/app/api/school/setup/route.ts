@@ -1,6 +1,6 @@
 import { organizations, subscriptions, users, getDb } from "@teatime/db";
 import { and, eq } from "drizzle-orm";
-import { getAccountAccess } from "../../../../lib/account-access";
+import { canManageSchool, getAccountAccess } from "../../../../lib/account-access";
 import { isUniqueViolation } from "../../../../lib/auth-request";
 import { normalizeSchoolDomain, saveSchoolDomain } from "../../../../lib/school-domain";
 import { getCurrentUser } from "../../../../lib/session";
@@ -8,7 +8,7 @@ import { getCurrentUser } from "../../../../lib/session";
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
-  if (!user || access?.privilege !== "school_manager" || !access.schoolId) {
+  if (!user || !canManageSchool(access)) {
     return Response.json({ error: "Sign in with the school account." }, { status: 401 });
   }
   if (access.setupComplete) return Response.json({ next: "/school" });

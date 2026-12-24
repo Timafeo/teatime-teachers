@@ -6,7 +6,7 @@ import { KeyDock } from "../components/key-dock";
 import { PublicPathBoot } from "../components/public-path-boot";
 import { SiteNav } from "../components/site-nav";
 import { publicPath } from "../lib/public-path";
-import { getAccountAccess, keyChoices } from "../lib/account-access";
+import { canManageSchool, getAccountAccess, keyChoices, schoolSetupPending } from "../lib/account-access";
 import { getCurrentUser } from "../lib/session";
 import { SignOutButton } from "../components/sign-out-button";
 import "./globals.css";
@@ -20,7 +20,7 @@ export const metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   const access = user ? await getAccountAccess(user.id) : null;
-  const setupPending = access?.privilege === "school_manager" && access.setupComplete === false;
+  const setupPending = schoolSetupPending(access);
   if (setupPending) {
     const prefix = process.env.TEATIME_PUBLIC_PREFIX ?? "";
     const raw = (await headers()).get("x-pathname") ?? "";
@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Link href="/chat">Chat</Link>
                     <Link href="/settings">Settings</Link>
                     {access?.privilege === "teatime_admin" ? <Link href="/admin">Admin</Link> : null}
-                    {access?.privilege === "school_manager" ? <Link href="/school">School</Link> : null}
+                    {canManageSchool(access) ? <Link href="/school">School</Link> : null}
                     <SignOutButton />
                   </>
                 )
